@@ -1,4 +1,4 @@
-const SUPABASE_URL = 'https://twusocutiijgmispynhu.supabase.co/rest/v1/';
+const SUPABASE_URL = 'https://twusocutiijgmispynhu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ENbKD5eFymyr_xc9Enuq1A_H8cOMJ5B';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
