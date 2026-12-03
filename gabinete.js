@@ -1,0 +1,305 @@
+const SUPABASE_URL = 'https://twusocutiijgmispynhu.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_ENbKD5eFymyr_xc9Enuq1A_H8cOMJ5B';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const authScreen = document.getElementById('gab-auth-screen');
+const appScreen = document.getElementById('gab-app-screen');
+const gabAlert = document.getElementById('gab-alert');
+
+let equipePerfil = null;
+let ocorrencias = [];
+let perfisMap = {};
+let ocorrenciaSelecionada = null;
+
+function showGabAlert(msg) {
+  gabAlert.textContent = msg;
+  gabAlert.classList.remove('hidden');
+}
+
+// MODELO PADRÃO DE ENCAMINHAMENTO (ajustaremos o layout exato na próxima etapa)
+function gerarFormatoPadrao(oc, perfil, destino, despacho) {
+  const dataReg = new Date(oc.created_at).toLocaleDateString('pt-BR');
+  const nascFmt = perfil?.data_nascimento
+    ? new Date(perfil.data_nascimento + 'T00:00:00').toLocaleDateString('pt-BR')
+    : 'Não informado';
+
+  return [
+    `*ENCAMINHAMENTO INTERNO — VOZ DO BAIRRO*`,
+    `*Protocolo:* #${oc.id} (${dataReg})`,
+    `*Destino:* ${destino}`,
+    ``,
+    `*DADOS DO SOLICITANTE*`,
+    `• Nome: ${perfil?.nome_completo || oc.autor_nome}`,
+    `• WhatsApp: ${perfil?.whatsapp || 'Não informado'}`,
+    `• Bairro de residência: ${perfil?.bairro || 'Não informado'}`,
+    `• Data de nascimento: ${nascFmt}`,
+    ``,
+    `*DADOS DA OCORRÊNCIA*`,
+    `• Categoria: ${oc.categoria}`,
+    `• Bairro do problema: ${oc.bairro}`,
+    `• Endereço/Referência: ${oc.endereco}`,
+    `• Relato: ${oc.descricao}`,
+    `• Apoios de moradores: ${oc.cobrancas}`,
+    `• Foto anexada: ${oc.foto_base64 ? 'Sim (disponível no painel)' : 'Não'}`,
+    ``,
+    `*DESPACHO INTERNO:* ${despacho || 'Segue para providências.'}`
+  ].join('\n');
+}
+
+// LOGIN DA EQUIPE
+document.getElementById('gab-login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  gabAlert.classList.add('hidden');
+  const email = document.getElementById('gab-email').value.trim();
+  const password = document.getElementById('gab-password').value;
+  const btn = document.getElementById('btn-gab-login');
+
+  btn.disabled = true;
+  btn.textContent = 'Verificando acesso...';
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    showGabAlert('E-mail ou senha inválidos.');
+    btn.disabled = false;
+    btn.textContent = 'Entrar no Painel Interno';
+    return;
+  }
+
+  await verificarEAbrirPainel(data.user);
+  btn.disabled = false;
+  btn.textContent = 'Entrar no Painel Interno';
+});
+
+async function verificarEAbrirPainel(user) {
+  const { data: perfil, error } = await sb
+    .from('perfis')
+    .select('*')
+    .eq('id', user.id)
+    .single();
+
+  if (error || !perfil || !['assessor', 'chefe_gabinete'].includes(perfil.cargo)) {
+    await sb.auth.signOut();
+    showGabAlert('Acesso restrito: esta conta não possui permissão de equipe do gabinete.');
+    return;
+  }
+
+  equipePerfil = perfil;
+  const cargoLabel = perfil.cargo === 'chefe_gabinete' ? 'Chefe de Gabinete' : 'Assessoria';
+  document.getElementById('gab-user-info').textContent = `${perfil.nome_completo} • ${cargoLabel}`;
+
+  authScreen.classList.add('hidden');
+  appScreen.classList.remove('hidden');
+  carregarDadosGabinete();
+}
+
+document.getElementById('btn-gab-logout').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  equipePerfil = null;
+  appScreen.classList.add('hidden');
+  authScreen.classList.remove('hidden');
+});
+
+// CARREGAR OCORRÊNCIAS + TODOS OS PERFIS DOS CIDADÃOS
+async function carregarDadosGabinete() {
+  const [resOc, resPerfis] = await Promise.all([
+    sb.from('ocorrencias').select('*').order('created_at', { ascending: false }),
+    sb.from('perfis').select('*')
+  ]);
+
+  if (!resPerfis.error && resPerfis.data) {
+    perfisMap = {};
+    resPerfis.data.forEach(p => { perfisMap[p.id] = p; });
+  }
+
+  if (!resOc.error && resOc.data) {
+    ocorrencias = resOc.data;
+    atualizarKPIs();
+    renderizarGabinete();
+  }
+}
+
+function atualizarKPIs() {
+  document.getElementById('gkpi-total').textContent = ocorrencias.length;
+  document.getElementById('gkpi-chefe').textContent =
+    ocorrencias.filter(o => o.encaminhado_para === 'Chefe de Gabinete').length;
+  document.getElementById('gkpi-assessoria').textContent =
+    ocorrencias.filter(o => (o.encaminhado_para || 'Assessoria') === 'Assessoria').length;
+  document.getElementById('gkpi-realizado').textContent =
+    ocorrencias.filter(o => o.status === 'Realizado').length;
+}
+
+function renderizarGabinete() {
+  const filaFiltro = document.getElementById('gfilter-fila').value;
+  const statusFiltro = document.getElementById('gfilter-status').value;
+  const bairroFiltro = document.getElementById('gfilter-bairro').value;
+  const busca = document.getElementById('gfilter-busca').value.trim().toLowerCase();
+
+  const filtradas = ocorrencias.filter(oc => {
+    const filaAtual = oc.encaminhado_para || 'Assessoria';
+    const perfil = perfisMap[oc.user_id];
+    if (filaFiltro && filaAtual !== filaFiltro) return false;
+    if (statusFiltro && oc.status !== statusFiltro) return false;
+    if (bairroFiltro && oc.bairro !== bairroFiltro) return false;
+    if (busca) {
+      const textoBusca = `#${oc.id} ${oc.autor_nome} ${perfil?.whatsapp || ''} ${oc.endereco} ${oc.categoria}`.toLowerCase();
+      if (!textoBusca.includes(busca)) return false;
+    }
+    return true;
+  });
+
+  const container = document.getElementById('gab-list');
+  if (filtradas.length === 0) {
+    container.innerHTML = '<p class="empty-msg">Nenhuma ocorrência encontrada com esses filtros.</p>';
+    return;
+  }
+
+  container.innerHTML = filtradas.map(oc => {
+    const perfil = perfisMap[oc.user_id];
+    const dataFmt = new Date(oc.created_at).toLocaleDateString('pt-BR');
+    const nascFmt = perfil?.data_nascimento
+      ? new Date(perfil.data_nascimento + 'T00:00:00').toLocaleDateString('pt-BR')
+      : 'N/D';
+    const filaAtual = oc.encaminhado_para || 'Assessoria';
+    const wppLimpo = (perfil?.whatsapp || '').replace(/\D/g, '');
+
+    return `
+      <article class="oc-card">
+        <div class="oc-top">
+          <span class="badge-cat">#${oc.id} • ${oc.categoria}</span>
+          <span class="badge-status status-${oc.status}">${oc.status}</span>
+        </div>
+
+        <div style="font-size:12px; font-weight:600; color:${filaAtual === 'Chefe de Gabinete' ? '#0099ff' : '#d97706'};">
+          ${filaAtual === 'Chefe de Gabinete' ? '📌 Fila: Chefe de Gabinete' : '📋 Fila: Assessoria'} • ${oc.cobrancas} apoio(s)
+        </div>
+
+        <!-- DADOS COMPLETOS DO SOLICITANTE -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px; font-size:12px;">
+          <strong>Solicitante:</strong> ${perfil?.nome_completo || oc.autor_nome}<br/>
+          <strong>WhatsApp:</strong> ${perfil?.whatsapp || 'Não informado'}
+          ${wppLimpo ? `<a href="https://wa.me/55${wppLimpo}" target="_blank" style="color:#16a34a; font-weight:600; margin-left:6px;">[Chamar]</a>` : ''}<br/>
+          <strong>Reside em:</strong> ${perfil?.bairro || 'N/D'} • <strong>Nasc.:</strong> ${nascFmt}
+        </div>
+
+        ${oc.foto_base64 ? `<img src="${oc.foto_base64}" class="oc-img" alt="Foto da ocorrência" />` : ''}
+
+        <div>
+          <strong>${oc.bairro} — ${oc.endereco}</strong>
+          <p style="margin-top:4px;">${oc.descricao}</p>
+        </div>
+
+        <div class="gabinete-note">
+          <strong>Despacho Interno:</strong> ${oc.despacho_interno || 'Sem despacho registrado.'}<br/>
+          <strong>Nota ao Público:</strong> ${oc.nota_gabinete}
+        </div>
+
+        <div class="oc-footer">
+          <span class="oc-meta">Registrado em ${dataFmt}</span>
+          <button type="button" class="btn-cobrar" onclick="abrirModalTramitar(${oc.id})">
+            Tramitar / Encaminhar
+          </button>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+// FILTROS EM TEMPO REAL
+document.getElementById('gfilter-fila').addEventListener('change', renderizarGabinete);
+document.getElementById('gfilter-status').addEventListener('change', renderizarGabinete);
+document.getElementById('gfilter-bairro').addEventListener('change', renderizarGabinete);
+document.getElementById('gfilter-busca').addEventListener('input', renderizarGabinete);
+
+// MODAL DE TRAMITAÇÃO
+const modalTramitar = document.getElementById('modal-tramitar');
+document.getElementById('btn-close-tramitar').addEventListener('click', () => modalTramitar.classList.add('hidden'));
+
+function atualizarPreviewPadrao() {
+  if (!ocorrenciaSelecionada) return;
+  const perfil = perfisMap[ocorrenciaSelecionada.user_id];
+  const destino = document.getElementById('tr-destino').value;
+  const despacho = document.getElementById('tr-despacho').value;
+  document.getElementById('tr-texto-padrao').value =
+    gerarFormatoPadrao(ocorrenciaSelecionada, perfil, destino, despacho);
+}
+
+document.getElementById('tr-destino').addEventListener('change', atualizarPreviewPadrao);
+document.getElementById('tr-despacho').addEventListener('input', atualizarPreviewPadrao);
+
+window.abrirModalTramitar = function (id) {
+  const oc = ocorrencias.find(item => item.id === id);
+  if (!oc) return;
+  ocorrenciaSelecionada = oc;
+  const perfil = perfisMap[oc.user_id];
+
+  document.getElementById('modal-tramitar-titulo').textContent = `Tramitar Ocorrência #${oc.id}`;
+  document.getElementById('modal-cidadao-box').innerHTML = `
+    <strong>Cidadão:</strong> ${perfil?.nome_completo || oc.autor_nome} |
+    <strong>WhatsApp:</strong> ${perfil?.whatsapp || 'N/D'} |
+    <strong>Bairro:</strong> ${perfil?.bairro || 'N/D'}
+  `;
+
+  // Sugere o próximo destino automaticamente (Assessoria <-> Chefe de Gabinete)
+  const filaAtual = oc.encaminhado_para || 'Assessoria';
+  document.getElementById('tr-destino').value =
+    filaAtual === 'Assessoria' ? 'Chefe de Gabinete' : 'Assessoria';
+  document.getElementById('tr-status').value = oc.status;
+  document.getElementById('tr-despacho').value = oc.despacho_interno || '';
+  document.getElementById('tr-nota-publica').value = oc.nota_gabinete || '';
+
+  atualizarPreviewPadrao();
+  modalTramitar.classList.remove('hidden');
+};
+
+// COPIAR TEXTO PADRÃO
+document.getElementById('btn-copiar-padrao').addEventListener('click', () => {
+  const texto = document.getElementById('tr-texto-padrao').value;
+  navigator.clipboard.writeText(texto);
+  const btn = document.getElementById('btn-copiar-padrao');
+  btn.textContent = '✓ Copiado!';
+  setTimeout(() => { btn.textContent = '📋 Copiar Texto'; }, 2000);
+});
+
+// ENVIAR DIRETO NO WHATSAPP COM FORMATO PADRÃO
+document.getElementById('btn-wpp-padrao').addEventListener('click', () => {
+  const texto = encodeURIComponent(document.getElementById('tr-texto-padrao').value);
+  window.open(`https://wa.me/?text=${texto}`, '_blank');
+});
+
+// SALVAR TRAMITAÇÃO NO SUPABASE
+document.getElementById('form-tramitar').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!ocorrenciaSelecionada) return;
+
+  const btn = document.getElementById('btn-salvar-tramitacao');
+  btn.disabled = true;
+  btn.textContent = 'Salvando...';
+
+  const updates = {
+    encaminhado_para: document.getElementById('tr-destino').value,
+    status: document.getElementById('tr-status').value,
+    despacho_interno: document.getElementById('tr-despacho').value.trim(),
+    nota_gabinete: document.getElementById('tr-nota-publica').value.trim()
+  };
+
+  const { error } = await sb
+    .from('ocorrencias')
+    .update(updates)
+    .eq('id', ocorrenciaSelecionada.id);
+
+  if (error) {
+    alert('Erro ao salvar tramitação: ' + error.message);
+  } else {
+    modalTramitar.classList.add('hidden');
+    carregarDadosGabinete();
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Salvar Tramitação e Encaminhar';
+});
+
+// VERIFICA SESSÃO ATIVA
+sb.auth.getSession().then(({ data }) => {
+  if (data.session) verificarEAbrirPainel(data.session.user);
+});

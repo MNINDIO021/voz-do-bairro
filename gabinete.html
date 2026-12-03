@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Interno do Gabinete — Voz do Bairro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN INTERNO DO GABINETE -->
+  <section id="gab-auth-screen" class="auth-layout">
+    <div class="auth-left">
+      <div class="auth-box">
+        <div class="brand-logo">
+          <span class="logo-badge" style="background:#0b2136;">GB</span>
+          <div>
+            <strong>GABINETE • VOZ DO BAIRRO</strong>
+            <small>Acesso Restrito à Equipe</small>
+          </div>
+        </div>
+
+        <div id="gab-alert" class="alert hidden"></div>
+
+        <form id="gab-login-form" class="form-stack">
+          <label class="field">
+            <span>E-mail institucional / equipe</span>
+            <input type="email" id="gab-email" placeholder="equipe@exemplo.com" required />
+          </label>
+          <label class="field">
+            <span>Senha</span>
+            <input type="password" id="gab-password" placeholder="Sua senha" required />
+          </label>
+          <button type="submit" class="btn-primary" id="btn-gab-login">Entrar no Painel Interno</button>
+        </form>
+
+        <p class="footer-note">
+          <a href="index.html" style="color:#0099ff; text-decoration:none; font-weight:600;">← Voltar para o Portal Público</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="auth-right">
+      <div class="hero-content">
+        <span class="pill-green">GESTÃO INTERNA DO MANDATO</span>
+        <h1>Triagem, dados completos e indicações.</h1>
+        <p>Visualize os dados completos de cada solicitante, encaminhe ocorrências diretamente para o Chefe de Gabinete ou devolva para a Assessoria com despacho padronizado.</p>
+        <ul class="hero-list">
+          <li>Acesso completo aos dados do morador (WhatsApp, bairro e nascimento)</li>
+          <li>Fluxo direto: Assessoria ↔ Chefe de Gabinete</li>
+          <li>Geração automática da ficha em formato padrão para copiar ou enviar</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAINEL INTERNO LOGADO -->
+  <section id="gab-app-screen" class="app-layout hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-logo small">
+          <span class="logo-badge" style="background:#0b2136;">GB</span>
+          <div>
+            <strong>PAINEL DO GABINETE</strong>
+            <small id="gab-user-info">Carregando equipe...</small>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="index.html" target="_blank" class="btn-outline" style="text-decoration:none; color:#333;">Ver Portal Público</a>
+          <button type="button" class="btn-outline" id="btn-gab-logout">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPIs INTERNOS -->
+      <div class="kpi-grid">
+        <div class="kpi-card"><span>Total de Demandas</span><strong id="gkpi-total">0</strong></div>
+        <div class="kpi-card"><span>Fila Chefe de Gabinete</span><strong id="gkpi-chefe" style="color:#0099ff;">0</strong></div>
+        <div class="kpi-card"><span>Fila Assessoria</span><strong id="gkpi-assessoria" style="color:#d97706;">0</strong></div>
+        <div class="kpi-card highlight"><span>Realizadas</span><strong id="gkpi-realizado">0</strong></div>
+      </div>
+
+      <!-- FILTROS DA EQUIPE -->
+      <div class="filters-bar">
+        <select id="gfilter-fila">
+          <option value="">Todas as filas internas</option>
+          <option value="Chefe de Gabinete">📌 Com Chefe de Gabinete</option>
+          <option value="Assessoria">📋 Com Assessoria</option>
+        </select>
+
+        <select id="gfilter-status">
+          <option value="">Todos os status públicos</option>
+          <option value="Analisado">Analisado</option>
+          <option value="Protocolado">Protocolado</option>
+          <option value="Realizado">Realizado</option>
+          <option value="Vetado">Vetado</option>
+        </select>
+
+        <select id="gfilter-bairro">
+          <option value="">Todos os bairros</option>
+          <option>Icaraí</option>
+          <option>Centro</option>
+          <option>Santa Rosa</option>
+          <option>Fonseca</option>
+          <option>Ingá</option>
+          <option>São Francisco</option>
+          <option>Charitas</option>
+          <option>Barreto</option>
+          <option>Itaipu</option>
+          <option>Piratininga</option>
+          <option>Camboinhas</option>
+          <option>Pendotiba</option>
+        </select>
+
+        <input type="text" id="gfilter-busca" placeholder="Buscar por nome, rua ou #protocolo..." style="padding:9px 12px; border-radius:6px; border:1px solid #ccc; min-width:220px;" />
+      </div>
+
+      <!-- LISTA COMPLETA DE OCORRÊNCIAS -->
+      <div id="gab-list" class="cards-grid">
+        <p class="empty-msg">Carregando demandas do gabinete...</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- MODAL DE TRAMITAÇÃO E ENCAMINHAMENTO PADRÃO -->
+  <div id="modal-tramitar" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:620px;">
+      <div class="modal-header">
+        <h2 id="modal-tramitar-titulo">Tramitar Ocorrência #0</h2>
+        <button type="button" class="close-btn" id="btn-close-tramitar">&times;</button>
+      </div>
+
+      <!-- RESUMO DOS DADOS DO CIDADÃO -->
+      <div id="modal-cidadao-box" class="gabinete-note" style="margin-bottom:14px; background:#eff6ff;"></div>
+
+      <form id="form-tramitar" class="form-stack">
+        <div class="field-row">
+          <label class="field">
+            <span>Encaminhar internamente para:</span>
+            <select id="tr-destino" required>
+              <option value="Chefe de Gabinete">Chefe de Gabinete (Fazer Indicação)</option>
+              <option value="Assessoria">Assessoria (Triagem / Retorno ao Cidadão)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Status visível ao público:</span>
+            <select id="tr-status" required>
+              <option value="Analisado">Analisado</option>
+              <option value="Protocolado">Protocolado</option>
+              <option value="Realizado">Realizado</option>
+              <option value="Vetado">Vetado</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Despacho interno (entre Assessoria e Chefe de Gabinete)</span>
+          <input type="text" id="tr-despacho" placeholder="Ex.: Segue para elaboração de indicação legislativa..." required />
+        </label>
+
+        <label class="field">
+          <span>Atualização pública (o que o morador lê no card)</span>
+          <textarea id="tr-nota-publica" rows="2" placeholder="Ex.: Indicação protocolada junto ao órgão competente." required></textarea>
+        </label>
+
+        <!-- PRÉVIA DO FORMATO PADRÃO -->
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span>Ficha em Formato Padrão (para envio direto)</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-outline" id="btn-copiar-padrao" style="padding:4px 10px; font-size:12px;">📋 Copiar Texto</button>
+              <button type="button" class="btn-green" id="btn-wpp-padrao" style="padding:4px 12px; font-size:12px;">📲 Enviar WhatsApp</button>
+            </div>
+          </div>
+          <textarea id="tr-texto-padrao" rows="10" readonly style="background:#f8fafc; font-size:12px; line-height:18px; margin-top:4px;"></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary" id="btn-salvar-tramitacao">Salvar Tramitação e Encaminhar</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="gabinete.js"></script>
+</body>
+</html>
