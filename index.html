@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voz do Bairro — Fiscalização e Cobrança Cidadã</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <section id="auth-screen" class="auth-layout">
+    <div class="auth-left">
+      <div class="auth-box">
+        <div class="brand-logo">
+          <span class="logo-badge">VB</span>
+          <div>
+            <strong>VOZ DO BAIRRO</strong>
+            <small>Canal Público Cidadão</small>
+          </div>
+        </div>
+        <div class="auth-tabs">
+          <button type="button" id="tab-login" class="tab-btn active">Entrar</button>
+          <button type="button" id="tab-register" class="tab-btn">Criar Conta</button>
+        </div>
+        <div id="auth-alert" class="alert hidden"></div>
+        <form id="form-login" class="form-stack">
+          <label class="field">
+            <span>E-mail</span>
+            <input type="email" id="login-email" placeholder="seuemail@exemplo.com" required />
+          </label>
+          <label class="field">
+            <span>Senha</span>
+            <input type="password" id="login-password" placeholder="Sua senha" required />
+          </label>
+          <button type="submit" class="btn-primary" id="btn-login">Entrar no Portal</button>
+        </form>
+        <form id="form-register" class="form-stack hidden">
+          <label class="field">
+            <span>Nome completo (Nome e Sobrenome)</span>
+            <input type="text" id="reg-nome" placeholder="Ex.: Maria Silva" required />
+          </label>
+          <label class="field">
+            <span>Número do WhatsApp</span>
+            <input type="tel" id="reg-whatsapp" placeholder="(21) 99999-9999" maxlength="15" required />
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Bairro onde reside</span>
+              <select id="reg-bairro" required>
+                <option value="">Selecione...</option>
+                <option>Icaraí</option>
+                <option>Centro</option>
+                <option>Santa Rosa</option>
+                <option>Fonseca</option>
+                <option>Ingá</option>
+                <option>São Francisco</option>
+                <option>Charitas</option>
+                <option>Barreto</option>
+                <option>Itaipu</option>
+                <option>Piratininga</option>
+                <option>Camboinhas</option>
+                <option>Pendotiba</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Data de nascimento</span>
+              <input type="date" id="reg-nascimento" required />
+            </label>
+          </div>
+          <label class="field">
+            <span>E-mail para acesso</span>
+            <input type="email" id="reg-email" placeholder="seuemail@exemplo.com" required />
+          </label>
+          <label class="field">
+            <span>Crie uma senha (mín. 6 dígitos)</span>
+            <input type="password" id="reg-password" placeholder="******" minlength="6" required />
+          </label>
+          <button type="submit" class="btn-primary" id="btn-register">Concluir Cadastro</button>
+        </form>
+        <p class="footer-note">Voz do Bairro • Participação Cidadã • 2026</p>
+      </div>
+    </div>
+    <div class="auth-right">
+      <div class="hero-content">
+        <span class="pill-green">PORTAL ABERTO AO CIDADÃO</span>
+        <h1>Sua voz chega direto ao mandato.</h1>
+        <p>Registre problemas do seu bairro, cobre providências e acompanhe cada etapa da tramitação em tempo real.</p>
+        <ul class="hero-list">
+          <li>Envie foto direto da câmera ou da galeria do celular</li>
+          <li>Acompanhe o status: Analisado, Protocolado, Realizado ou Vetado</li>
+          <li>Reforce demandas abertas pelos vizinhos do seu bairro</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="app-screen" class="app-layout hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-logo small">
+          <span class="logo-badge">VB</span>
+          <div>
+            <strong>VOZ DO BAIRRO</strong>
+            <small id="user-greeting">Olá, Morador</small>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn-green" id="btn-open-modal">+ Nova Ocorrência</button>
+          <button type="button" class="btn-outline" id="btn-logout">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="kpi-grid">
+        <div class="kpi-card"><span>Total Registrado</span><strong id="kpi-total">0</strong></div>
+        <div class="kpi-card"><span>Analisados</span><strong id="kpi-analisado">0</strong></div>
+        <div class="kpi-card"><span>Protocolados</span><strong id="kpi-protocolado">0</strong></div>
+        <div class="kpi-card highlight"><span>Realizados</span><strong id="kpi-realizado">0</strong></div>
+      </div>
+
+      <div class="filters-bar">
+        <select id="filter-bairro">
+          <option value="">Todos os bairros</option>
+          <option>Icaraí</option>
+          <option>Centro</option>
+          <option>Santa Rosa</option>
+          <option>Fonseca</option>
+          <option>Ingá</option>
+          <option>São Francisco</option>
+          <option>Charitas</option>
+          <option>Barreto</option>
+          <option>Itaipu</option>
+          <option>Piratininga</option>
+          <option>Camboinhas</option>
+          <option>Pendotiba</option>
+        </select>
+
+        <select id="filter-status">
+          <option value="">Todos os status</option>
+          <option value="Analisado">Analisado</option>
+          <option value="Protocolado">Protocolado</option>
+          <option value="Realizado">Realizado</option>
+          <option value="Vetado">Vetado</option>
+        </select>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="filter-minhas" />
+          <span>Apenas minhas</span>
+        </label>
+      </div>
+
+      <div id="ocorrencias-list" class="cards-grid">
+        <p class="empty-msg">Carregando ocorrências...</p>
+      </div>
+    </main>
+
+    <nav class="mobile-nav">
+      <button type="button" id="mob-todas" class="active">Início</button>
+      <button type="button" id="mob-nova" class="mob-plus">+ Registrar</button>
+      <button type="button" id="mob-minhas">Minhas</button>
+    </nav>
+  </section>
+
+  <div id="modal-nova" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Registrar Ocorrência</h2>
+        <button type="button" class="close-btn" id="btn-close-modal">&times;</button>
+      </div>
+      <form id="form-ocorrencia" class="form-stack">
+        <div class="field-row">
+          <label class="field">
+            <span>Categoria</span>
+            <select id="oc-categoria" required>
+              <option value="Iluminação Pública">Iluminação Pública</option>
+              <option value="Poda de Árvore">Poda de Árvore</option>
+              <option value="Buraco / Asfalto">Buraco / Asfalto</option>
+              <option value="Drenagem / Bueiro">Drenagem / Bueiro</option>
+              <option value="Limpeza Urbana">Limpeza Urbana</option>
+              <option value="Saúde / Unidade">Saúde / Unidade</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Bairro da ocorrência</span>
+            <select id="oc-bairro" required>
+              <option>Icaraí</option>
+              <option>Centro</option>
+              <option>Santa Rosa</option>
+              <option>Fonseca</option>
+              <option>Ingá</option>
+              <option>São Francisco</option>
+              <option>Charitas</option>
+              <option>Barreto</option>
+              <option>Itaipu</option>
+              <option>Piratininga</option>
+              <option>Camboinhas</option>
+              <option>Pendotiba</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Endereço ou ponto de referência</span>
+          <input type="text" id="oc-endereco" placeholder="Ex.: Rua Moreira César, próximo ao nº 200" required />
+        </label>
+        <label class="field">
+          <span>Relato do problema</span>
+          <textarea id="oc-descricao" rows="3" placeholder="Explique o que está acontecendo..." required></textarea>
+        </label>
+        <div class="photo-box">
+          <span class="photo-label">Foto do problema (opcional)</span>
+          <div class="photo-buttons">
+            <label class="btn-photo">
+              📷 Tirar Foto
+              <input type="file" id="input-camera" accept="image/*" capture="environment" hidden />
+            </label>
+            <label class="btn-photo">
+              🖼️ Galeria
+              <input type="file" id="input-galeria" accept="image/*" hidden />
+            </label>
+          </div>
+          <div id="photo-preview-area" class="photo-preview hidden">
+            <img id="photo-preview-img" alt="Prévia da foto" />
+            <button type="button" id="btn-remove-photo" class="btn-small-danger">Remover foto</button>
+          </div>
+        </div>
+        <label class="checkbox-card">
+          <input type="checkbox" id="oc-cobrar" checked />
+          <span>Encaminhar cobrança direta para o mandato acompanhar este caso</span>
+        </label>
+        <button type="submit" class="btn-primary" id="btn-submit-oc">Enviar Ocorrência</button>
+      </form>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
