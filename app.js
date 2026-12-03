@@ -1,13 +1,18 @@
 const SUPABASE_URL = 'https://twusocutiijgmispynhu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ENbKD5eFymyr_xc9Enuq1A_H8cOMJ5B';
 
+// OPCIONAL: Cole aqui a URL de uma Edge Function / Webhook caso conecte API real de WhatsApp/SMS/E-mail no futuro
+const WEBHOOK_ENVIO_CODIGO = '';
+
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const authScreen = document.getElementById('auth-screen');
 const appScreen = document.getElementById('app-screen');
 const authAlert = document.getElementById('auth-alert');
+const authTabs = document.getElementById('auth-tabs');
 const formLogin = document.getElementById('form-login');
 const formRegister = document.getElementById('form-register');
+const forgotBox = document.getElementById('forgot-box');
 
 let currentUser = null;
 let currentPerfil = null;
@@ -15,10 +20,22 @@ let todasOcorrencias = [];
 let minhasCobrancasIds = new Set();
 let fotoBase64Atual = null;
 
+// ESTADO DA RECUPERAÇÃO DE SENHA
+let canalRecuperacao = 'whatsapp';
+let destinoRecuperacao = '';
+
 function showAlert(msg, isSuccess = false) {
   authAlert.textContent = msg;
   authAlert.className = isSuccess ? 'alert success' : 'alert';
   authAlert.classList.remove('hidden');
+}
+
+function formatarTelefone(valor) {
+  let v = valor.replace(/\D/g, '').slice(0, 11);
+  if (v.length > 6) v = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+  else if (v.length > 2) v = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+  else if (v.length > 0) v = `(${v}`;
+  return v;
 }
 
 // ALTERNAR ABAS LOGIN / CADASTRO
@@ -27,6 +44,8 @@ document.getElementById('tab-login').addEventListener('click', () => {
   document.getElementById('tab-register').classList.remove('active');
   formLogin.classList.remove('hidden');
   formRegister.classList.add('hidden');
+  forgotBox.classList.add('hidden');
+  authTabs.classList.remove('hidden');
   authAlert.classList.add('hidden');
 });
 
@@ -35,16 +54,202 @@ document.getElementById('tab-register').addEventListener('click', () => {
   document.getElementById('tab-login').classList.remove('active');
   formRegister.classList.remove('hidden');
   formLogin.classList.add('hidden');
+  forgotBox.classList.add('hidden');
+  authTabs.classList.remove('hidden');
   authAlert.classList.add('hidden');
 });
 
-// MÁSCARA DE WHATSAPP
+// ABRIR / FECHAR RECUPERAÇÃO DE SENHA
+document.getElementById('btn-open-forgot').addEventListener('click', () => {
+  formLogin.classList.add('hidden');
+  formRegister.classList.add('hidden');
+  authTabs.classList.add('hidden');
+  authAlert.classList.add('hidden');
+  forgotBox.classList.remove('hidden');
+  document.getElementById('form-forgot-step1').classList.remove('hidden');
+  document.getElementById('form-forgot-step2').classList.add('hidden');
+});
+
+document.getElementById('btn-back-login').addEventListener('click', () => {
+  forgotBox.classList.add('hidden');
+  authTabs.classList.remove('hidden');
+  formLogin.classList.remove('hidden');
+  authAlert.classList.add('hidden');
+});
+
+document.getElementById('btn-resend-code').addEventListener('click', () => {
+  document.getElementById('form-forgot-step2').classList.add('hidden');
+  document.getElementById('form-forgot-step1').classList.remove('hidden');
+  authAlert.classList.add('hidden');
+});
+
+// SELECIONAR CANAL (WHATSAPP, SMS OU E-MAIL)
+const inputForgotDestino = document.getElementById('forgot-destino');
+const labelForgotDestino = document.getElementById('forgot-destino-label');
+
+document.querySelectorAll('.channel-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.channel-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    canalRecuperacao = btn.dataset.canal;
+    inputForgotDestino.value = '';
+    authAlert.classList.add('hidden');
+
+    if (canalRecuperacao === 'whatsapp') {
+      labelForgotDestino.textContent = 'WhatsApp cadastrado';
+      inputForgotDestino.type = 'tel';
+      inputForgotDestino.placeholder = '(21) 99999-9999';
+    } else if (canalRecuperacao === 'sms') {
+      labelForgotDestino.textContent = 'Celular para receber SMS';
+      inputForgotDestino.type = 'tel';
+      inputForgotDestino.placeholder = '(21) 99999-9999';
+    } else {
+      labelForgotDestino.textContent = 'E-mail cadastrado';
+      inputForgotDestino.type = 'email';
+      inputForgotDestino.placeholder = 'seuemail@exemplo.com';
+    }
+  });
+});
+
+inputForgotDestino.addEventListener('input', (e) => {
+  if (canalRecuperacao === 'whatsapp' || canalRecuperacao === 'sms') {
+    e.target.value = formatarTelefone(e.target.value);
+  }
+});
+
+// ENVIAR CÓDIGO DE 4 DÍGITOS (ETAPA 1)
+document.getElementById('form-forgot-step1').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  authAlert.classList.add('hidden');
+  destinoRecuperacao = inputForgotDestino.value.trim();
+
+  const btn = document.getElementById('btn-send-code');
+  btn.disabled = true;
+  btn.textContent = 'Gerando código...';
+
+  const { data, error } = await sb.rpc('solicitar_codigo_recuperacao', {
+    p_canal: canalRecuperacao,
+    p_destino: destinoRecuperacao
+  });
+
+  btn.disabled = false;
+  btn.textContent = 'Enviar código de 4 dígitos';
+
+  if (error) {
+    showAlert(error.message || 'Não foi possível gerar o código.');
+    return;
+  }
+
+  // Dispara webhook externo se configurado no futuro
+  if (WEBHOOK_ENVIO_CODIGO) {
+    fetch(WEBHOOK_ENVIO_CODIGO, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        canal: canalRecuperacao,
+        destino: destinoRecuperacao,
+        codigo: data.codigo_demo,
+        nome: data.nome
+      })
+    }).catch(() => {});
+  }
+
+  // Mostra etapa 2 e exibe o código gerado para teste imediato sem API paga
+  document.getElementById('form-forgot-step1').classList.add('hidden');
+  document.getElementById('form-forgot-step2').classList.remove('hidden');
+
+  const nomeCanal = canalRecuperacao === 'whatsapp' ? 'WhatsApp' : (canalRecuperacao === 'sms' ? 'SMS' : 'E-mail');
+  const demoBanner = document.getElementById('demo-code-banner');
+  demoBanner.classList.remove('hidden');
+  demoBanner.innerHTML = `
+    <strong>Código enviado via ${nomeCanal}!</strong><br/>
+    Como ainda não há API paga de disparo conectada, use este código de verificação:
+    <div style="font-size:20px; font-weight:700; letter-spacing:6px; color:#0099ff; margin-top:4px;">
+      ${data.codigo_demo}
+    </div>
+  `;
+
+  const digitInputs = document.querySelectorAll('.code-digit');
+  digitInputs.forEach(inp => { inp.value = ''; });
+  digitInputs[0].focus();
+});
+
+// NAVEGAÇÃO AUTOMÁTICA ENTRE OS 4 DÍGITOS (INCLUINDO COLAR)
+const digitInputs = document.querySelectorAll('.code-digit');
+digitInputs.forEach((input, idx) => {
+  input.addEventListener('input', (e) => {
+    const val = e.target.value.replace(/\D/g, '');
+    e.target.value = val.slice(0, 1);
+    if (val && idx < digitInputs.length - 1) {
+      digitInputs[idx + 1].focus();
+    }
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+      digitInputs[idx - 1].focus();
+    }
+  });
+
+  input.addEventListener('paste', (e) => {
+    const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 4);
+    if (pasted.length === 4) {
+      e.preventDefault();
+      pasted.split('').forEach((ch, i) => { digitInputs[i].value = ch; });
+      digitInputs[3].focus();
+    }
+  });
+});
+
+// REDEFINIR SENHA COM O CÓDIGO DE 4 DÍGITOS (ETAPA 2)
+document.getElementById('form-forgot-step2').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  authAlert.classList.add('hidden');
+
+  const codigoDigitado = Array.from(digitInputs).map(i => i.value).join('');
+  const novaSenha = document.getElementById('forgot-new-pass').value;
+  const confirmarSenha = document.getElementById('forgot-confirm-pass').value;
+
+  if (codigoDigitado.length < 4) {
+    showAlert('Preencha os 4 dígitos do código.');
+    return;
+  }
+
+  if (novaSenha !== confirmarSenha) {
+    showAlert('As senhas digitadas não conferem.');
+    return;
+  }
+
+  const btn = document.getElementById('btn-reset-pass');
+  btn.disabled = true;
+  btn.textContent = 'Salvando nova senha...';
+
+  const { error } = await sb.rpc('redefinir_senha_com_codigo', {
+    p_canal: canalRecuperacao,
+    p_destino: destinoRecuperacao,
+    p_codigo: codigoDigitado,
+    p_nova_senha: novaSenha
+  });
+
+  btn.disabled = false;
+  btn.textContent = 'Redefinir Senha';
+
+  if (error) {
+    showAlert(error.message || 'Código inválido ou expirado.');
+    return;
+  }
+
+  // Volta para o login com aviso de sucesso
+  document.getElementById('form-forgot-step2').reset();
+  forgotBox.classList.add('hidden');
+  authTabs.classList.remove('hidden');
+  formLogin.classList.remove('hidden');
+  showAlert('Senha redefinida com sucesso! Já pode entrar com sua nova senha.', true);
+});
+
+// MÁSCARA DE WHATSAPP NO CADASTRO
 document.getElementById('reg-whatsapp').addEventListener('input', (e) => {
-  let v = e.target.value.replace(/\D/g, '').slice(0, 11);
-  if (v.length > 6) v = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
-  else if (v.length > 2) v = `(${v.slice(0, 2)}) ${v.slice(2)}`;
-  else if (v.length > 0) v = `(${v}`;
-  e.target.value = v;
+  e.target.value = formatarTelefone(e.target.value);
 });
 
 // CADASTRO
@@ -285,7 +490,6 @@ document.getElementById('btn-open-modal').addEventListener('click', abrirModalNo
 document.getElementById('mob-nova').addEventListener('click', abrirModalNova);
 document.getElementById('btn-close-modal').addEventListener('click', () => modalNova.classList.add('hidden'));
 
-// EXIBIR / OCULTAR CAMPO DE CATEGORIA PERSONALIZADA
 const selectCategoria = document.getElementById('oc-categoria');
 const campoCategoriaOutro = document.getElementById('campo-categoria-outro');
 const inputCategoriaOutro = document.getElementById('oc-categoria-outro');
@@ -382,4 +586,4 @@ document.getElementById('form-ocorrencia').addEventListener('submit', async (e) 
 
 sb.auth.getSession().then(({ data }) => {
   if (data.session) iniciarSessao(data.session.user);
-});
+});s

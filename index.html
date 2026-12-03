@@ -12,7 +12,7 @@
 </head>
 <body>
 
-  <!-- TELA DE ACESSO / CADASTRO -->
+  <!-- TELA DE ACESSO / CADASTRO / RECUPERAÇÃO -->
   <section id="auth-screen" class="auth-layout">
     <div class="auth-left">
       <div class="auth-box">
@@ -24,7 +24,7 @@
           </div>
         </div>
 
-        <div class="auth-tabs">
+        <div class="auth-tabs" id="auth-tabs">
           <button type="button" id="tab-login" class="tab-btn active">Entrar</button>
           <button type="button" id="tab-register" class="tab-btn">Criar Conta</button>
         </div>
@@ -41,8 +41,64 @@
             <span>Senha</span>
             <input type="password" id="login-password" placeholder="Sua senha" required />
           </label>
+          <div style="text-align:right; margin-top:-4px;">
+            <button type="button" id="btn-open-forgot" class="link-btn">Esqueci minha senha</button>
+          </div>
           <button type="submit" class="btn-primary" id="btn-login">Entrar no Portal</button>
         </form>
+
+        <!-- FORMULÁRIO DE RECUPERAÇÃO DE SENHA (4 DÍGITOS) -->
+        <div id="forgot-box" class="form-stack hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:15px; color:#0b2136;">Recuperar Senha</strong>
+            <button type="button" id="btn-back-login" class="link-btn">← Voltar ao login</button>
+          </div>
+
+          <p style="font-size:12px; color:#555;">Escolha onde deseja receber o código de 4 dígitos:</p>
+
+          <div class="channel-grid">
+            <button type="button" class="channel-btn active" data-canal="whatsapp">💬 WhatsApp</button>
+            <button type="button" class="channel-btn" data-canal="sms">📱 SMS</button>
+            <button type="button" class="channel-btn" data-canal="email">✉️ E-mail</button>
+          </div>
+
+          <!-- ETAPA 1: INFORMAR DESTINO -->
+          <form id="form-forgot-step1" class="form-stack">
+            <label class="field">
+              <span id="forgot-destino-label">WhatsApp cadastrado</span>
+              <input type="tel" id="forgot-destino" placeholder="(21) 99999-9999" required />
+            </label>
+            <button type="submit" class="btn-primary" id="btn-send-code">Enviar código de 4 dígitos</button>
+          </form>
+
+          <!-- ETAPA 2: DIGITAR CÓDIGO DE 4 DÍGITOS E NOVA SENHA -->
+          <form id="form-forgot-step2" class="form-stack hidden">
+            <div id="demo-code-banner" class="demo-code-box hidden"></div>
+
+            <div class="field">
+              <span>Digite o código de 4 dígitos</span>
+              <div class="code-inputs">
+                <input type="text" inputmode="numeric" maxlength="1" class="code-digit" required />
+                <input type="text" inputmode="numeric" maxlength="1" class="code-digit" required />
+                <input type="text" inputmode="numeric" maxlength="1" class="code-digit" required />
+                <input type="text" inputmode="numeric" maxlength="1" class="code-digit" required />
+              </div>
+            </div>
+
+            <label class="field">
+              <span>Nova senha (mín. 6 dígitos)</span>
+              <input type="password" id="forgot-new-pass" placeholder="******" minlength="6" required />
+            </label>
+
+            <label class="field">
+              <span>Confirmar nova senha</span>
+              <input type="password" id="forgot-confirm-pass" placeholder="******" minlength="6" required />
+            </label>
+
+            <button type="submit" class="btn-primary" id="btn-reset-pass">Redefinir Senha</button>
+            <button type="button" id="btn-resend-code" class="link-btn" style="text-align:center;">Enviar novamente / trocar canal</button>
+          </form>
+        </div>
 
         <!-- FORMULÁRIO DE CADASTRO -->
         <form id="form-register" class="form-stack hidden">
@@ -218,7 +274,6 @@
           </label>
         </div>
 
-        <!-- CAMPO LIVRE QUANDO ESCOLHER "OUTRO" -->
         <label class="field hidden" id="campo-categoria-outro">
           <span>Qual é o tipo de ocorrência?</span>
           <input type="text" id="oc-categoria-outro" placeholder="Ex.: Ônibus, vazamento de água, calçada quebrada..." maxlength="60" />

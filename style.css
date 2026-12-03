@@ -114,3 +114,69 @@ body { background: var(--bg); color: var(--text); font-size: 14px; line-height: 
   color: #64748b;
   cursor: default;
 }
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.channel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.channel-btn {
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  padding: 8px 6px;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.channel-btn.active {
+  border-color: var(--blue);
+  background: #eff6ff;
+  color: var(--blue);
+}
+
+.code-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.code-digit {
+  text-align: center;
+  font-size: 22px !important;
+  font-weight: 700;
+  padding: 12px 0 !important;
+  border: 2px solid var(--border) !important;
+  border-radius: var(--radius-xs);
+}
+
+.code-digit:focus {
+  border-color: var(--blue) !important;
+  background: #f0f9ff;
+}
+
+.demo-code-box {
+  background: #eff6ff;
+  border: 1px dashed var(--blue);
+  color: #0b2136;
+  padding: 10px 12px;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  line-height: 18px;
+}
