@@ -3,16 +3,17 @@ const SUPABASE_ANON_KEY = 'sb_publishable_ENbKD5eFymyr_xc9Enuq1A_H8cOMJ5B';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-let currentUser = null;
-let currentPerfil = null;
-let todasOcorrencias = [];
-let fotoBase64Atual = null;
-
 const authScreen = document.getElementById('auth-screen');
 const appScreen = document.getElementById('app-screen');
 const authAlert = document.getElementById('auth-alert');
 const formLogin = document.getElementById('form-login');
 const formRegister = document.getElementById('form-register');
+
+let currentUser = null;
+let currentPerfil = null;
+let todasOcorrencias = [];
+let minhasCobrancasIds = new Set();
+let fotoBase64Atual = null;
 
 function showAlert(msg, isSuccess = false) {
   authAlert.textContent = msg;
@@ -20,6 +21,7 @@ function showAlert(msg, isSuccess = false) {
   authAlert.classList.remove('hidden');
 }
 
+// ALTERNAR ABAS LOGIN / CADASTRO
 document.getElementById('tab-login').addEventListener('click', () => {
   document.getElementById('tab-login').classList.add('active');
   document.getElementById('tab-register').classList.remove('active');
@@ -36,6 +38,7 @@ document.getElementById('tab-register').addEventListener('click', () => {
   authAlert.classList.add('hidden');
 });
 
+// MÁSCARA DE WHATSAPP
 document.getElementById('reg-whatsapp').addEventListener('input', (e) => {
   let v = e.target.value.replace(/\D/g, '').slice(0, 11);
   if (v.length > 6) v = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
@@ -44,6 +47,7 @@ document.getElementById('reg-whatsapp').addEventListener('input', (e) => {
   e.target.value = v;
 });
 
+// CADASTRO
 formRegister.addEventListener('submit', async (e) => {
   e.preventDefault();
   const nome = document.getElementById('reg-nome').value.trim().replace(/\s+/g, ' ');
@@ -51,6 +55,7 @@ formRegister.addEventListener('submit', async (e) => {
     showAlert('Por favor, informe seu nome e sobrenome completos.');
     return;
   }
+
   const whatsapp = document.getElementById('reg-whatsapp').value.trim();
   const bairro = document.getElementById('reg-bairro').value;
   const dataNascimento = document.getElementById('reg-nascimento').value;
@@ -68,9 +73,14 @@ formRegister.addEventListener('submit', async (e) => {
     btn.textContent = 'Concluir Cadastro';
     return;
   }
+
   if (data.user) {
     const { error: perfilError } = await sb.from('perfis').insert({
-      id: data.user.id, nome_completo: nome, whatsapp, bairro, data_nascimento: dataNascimento
+      id: data.user.id,
+      nome_completo: nome,
+      whatsapp,
+      bairro,
+      data_nascimento: dataNascimento
     });
     if (perfilError) {
       showAlert('Conta criada, mas houve erro ao salvar perfil: ' + perfilError.message);
@@ -80,10 +90,12 @@ formRegister.addEventListener('submit', async (e) => {
     }
     iniciarSessao(data.user);
   }
+
   btn.disabled = false;
   btn.textContent = 'Concluir Cadastro';
 });
 
+// LOGIN
 formLogin.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('login-email').value.trim();
@@ -99,6 +111,7 @@ formLogin.addEventListener('submit', async (e) => {
     btn.textContent = 'Entrar no Portal';
     return;
   }
+
   iniciarSessao(data.user);
   btn.disabled = false;
   btn.textContent = 'Entrar no Portal';
@@ -119,14 +132,23 @@ async function iniciarSessao(user) {
 document.getElementById('btn-logout').addEventListener('click', async () => {
   await sb.auth.signOut();
   currentUser = null;
+  minhasCobrancasIds.clear();
   appScreen.classList.add('hidden');
   authScreen.classList.remove('hidden');
 });
 
 async function carregarOcorrencias() {
-  const { data, error } = await sb.from('ocorrencias').select('*').order('created_at', { ascending: false });
-  if (!error && data) {
-    todasOcorrencias = data;
+  const [resOc, resCob] = await Promise.all([
+    sb.from('ocorrencias').select('*').order('created_at', { ascending: false }),
+    sb.from('ocorrencia_cobrancas').select('ocorrencia_id').eq('user_id', currentUser.id)
+  ]);
+
+  if (!resCob.error && resCob.data) {
+    minhasCobrancasIds = new Set(resCob.data.map(item => item.ocorrencia_id));
+  }
+
+  if (!resOc.error && resOc.data) {
+    todasOcorrencias = resOc.data;
     atualizarKPIs();
     renderizarLista();
   }
@@ -164,6 +186,18 @@ function renderizarLista() {
     const step3Class = oc.status === 'Realizado' ? 'final-ok' : (oc.status === 'Vetado' ? 'final-veto' : '');
     const step3Texto = oc.status === 'Vetado' ? 'Vetado' : 'Realizado';
 
+    const ehAutor = oc.user_id === currentUser.id;
+    const jaCobrou = minhasCobrancasIds.has(oc.id);
+
+    let botaoHtml = '';
+    if (ehAutor) {
+      botaoHtml = `<button type="button" class="btn-cobrar autor" disabled>Sua demanda (${oc.cobrancas})</button>`;
+    } else if (jaCobrou) {
+      botaoHtml = `<button type="button" class="btn-cobrar cobrado" disabled>✓ Cobrado (${oc.cobrancas})</button>`;
+    } else {
+      botaoHtml = `<button type="button" class="btn-cobrar" id="btn-cobrar-${oc.id}" onclick="reforcarCobranca(${oc.id})">Cobrar também (${oc.cobrancas})</button>`;
+    }
+
     return `
       <article class="oc-card">
         <div class="oc-top">
@@ -183,18 +217,46 @@ function renderizarLista() {
         <div class="gabinete-note"><strong>Andamento do Mandato:</strong> ${oc.nota_gabinete}</div>
         <div class="oc-footer">
           <span class="oc-meta">Por ${oc.autor_nome} • ${dataFmt}</span>
-          <button type="button" class="btn-cobrar" onclick="reforcarCobranca(${oc.id}, ${oc.cobrancas})">
-            Cobrar também (${oc.cobrancas})
-          </button>
+          ${botaoHtml}
         </div>
       </article>
     `;
   }).join('');
 }
 
-window.reforcarCobranca = async function (id, atual) {
-  const { error } = await sb.from('ocorrencias').update({ cobrancas: atual + 1 }).eq('id', id);
-  if (!error) carregarOcorrencias();
+// REFORÇAR COBRANÇA INSTANTÂNEO (1 POR CONTA, SEM DELAY)
+window.reforcarCobranca = async function (id) {
+  if (minhasCobrancasIds.has(id)) return;
+
+  const oc = todasOcorrencias.find(item => item.id === id);
+  if (!oc || oc.user_id === currentUser.id) return;
+
+  // Atualiza a tela imediatamente (0ms)
+  minhasCobrancasIds.add(id);
+  oc.cobrancas += 1;
+
+  const btn = document.getElementById(`btn-cobrar-${id}`);
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('cobrado');
+    btn.textContent = `✓ Cobrado (${oc.cobrancas})`;
+  }
+
+  // Salva no Supabase em segundo plano
+  const { error } = await sb
+    .from('ocorrencia_cobrancas')
+    .insert({ ocorrencia_id: id, user_id: currentUser.id });
+
+  // Se falhar por erro de rede (exceto duplicidade), desfaz o visual
+  if (error && error.code !== '23505') {
+    minhasCobrancasIds.delete(id);
+    oc.cobrancas -= 1;
+    if (btn) {
+      btn.disabled = false;
+      btn.classList.remove('cobrado');
+      btn.textContent = `Cobrar também (${oc.cobrancas})`;
+    }
+  }
 };
 
 document.getElementById('filter-bairro').addEventListener('change', renderizarLista);

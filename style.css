@@ -103,4 +103,14 @@ body { background: var(--bg); color: var(--text); font-size: 14px; line-height: 
   .mobile-nav button { border: none; background: transparent; padding: 10px; border-radius: var(--radius-xs); font-weight: 600; color: var(--muted); }
   .mobile-nav button.active { color: var(--blue); background: #eff6ff; }
   .mobile-nav .mob-plus { background: var(--green); color: #062b14; border-radius: var(--radius-pill); }
+}.btn-cobrar.cobrado {
+  background: #dcfce7;
+  color: #166534;
+  cursor: default;
+}
+
+.btn-cobrar.autor {
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: default;
 }
