@@ -11,6 +11,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+
+  <!-- TELA DE ACESSO / CADASTRO -->
   <section id="auth-screen" class="auth-layout">
     <div class="auth-left">
       <div class="auth-box">
@@ -21,11 +23,15 @@
             <small>Canal Público Cidadão</small>
           </div>
         </div>
+
         <div class="auth-tabs">
           <button type="button" id="tab-login" class="tab-btn active">Entrar</button>
           <button type="button" id="tab-register" class="tab-btn">Criar Conta</button>
         </div>
+
         <div id="auth-alert" class="alert hidden"></div>
+
+        <!-- FORMULÁRIO DE LOGIN -->
         <form id="form-login" class="form-stack">
           <label class="field">
             <span>E-mail</span>
@@ -37,6 +43,8 @@
           </label>
           <button type="submit" class="btn-primary" id="btn-login">Entrar no Portal</button>
         </form>
+
+        <!-- FORMULÁRIO DE CADASTRO -->
         <form id="form-register" class="form-stack hidden">
           <label class="field">
             <span>Nome completo (Nome e Sobrenome)</span>
@@ -80,9 +88,12 @@
           </label>
           <button type="submit" class="btn-primary" id="btn-register">Concluir Cadastro</button>
         </form>
+
         <p class="footer-note">Voz do Bairro • Participação Cidadã • 2026</p>
       </div>
     </div>
+
+    <!-- LATERAL DIREITA -->
     <div class="auth-right">
       <div class="hero-content">
         <span class="pill-green">PORTAL ABERTO AO CIDADÃO</span>
@@ -97,6 +108,7 @@
     </div>
   </section>
 
+  <!-- PAINEL PRINCIPAL LOGADO -->
   <section id="app-screen" class="app-layout hidden">
     <header class="topbar">
       <div class="topbar-inner">
@@ -165,12 +177,14 @@
     </nav>
   </section>
 
+  <!-- MODAL NOVA OCORRÊNCIA -->
   <div id="modal-nova" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
         <h2>Registrar Ocorrência</h2>
         <button type="button" class="close-btn" id="btn-close-modal">&times;</button>
       </div>
+
       <form id="form-ocorrencia" class="form-stack">
         <div class="field-row">
           <label class="field">
@@ -182,6 +196,7 @@
               <option value="Drenagem / Bueiro">Drenagem / Bueiro</option>
               <option value="Limpeza Urbana">Limpeza Urbana</option>
               <option value="Saúde / Unidade">Saúde / Unidade</option>
+              <option value="Outro">Outro (especificar qual)</option>
             </select>
           </label>
           <label class="field">
@@ -202,14 +217,23 @@
             </select>
           </label>
         </div>
+
+        <!-- CAMPO LIVRE QUANDO ESCOLHER "OUTRO" -->
+        <label class="field hidden" id="campo-categoria-outro">
+          <span>Qual é o tipo de ocorrência?</span>
+          <input type="text" id="oc-categoria-outro" placeholder="Ex.: Ônibus, vazamento de água, calçada quebrada..." maxlength="60" />
+        </label>
+
         <label class="field">
           <span>Endereço ou ponto de referência</span>
           <input type="text" id="oc-endereco" placeholder="Ex.: Rua Moreira César, próximo ao nº 200" required />
         </label>
+
         <label class="field">
           <span>Relato do problema</span>
           <textarea id="oc-descricao" rows="3" placeholder="Explique o que está acontecendo..." required></textarea>
         </label>
+
         <div class="photo-box">
           <span class="photo-label">Foto do problema (opcional)</span>
           <div class="photo-buttons">
@@ -227,14 +251,17 @@
             <button type="button" id="btn-remove-photo" class="btn-small-danger">Remover foto</button>
           </div>
         </div>
+
         <label class="checkbox-card">
           <input type="checkbox" id="oc-cobrar" checked />
           <span>Encaminhar cobrança direta para o mandato acompanhar este caso</span>
         </label>
+
         <button type="submit" class="btn-primary" id="btn-submit-oc">Enviar Ocorrência</button>
       </form>
     </div>
   </div>
+
   <script src="app.js"></script>
 </body>
 </html>

@@ -224,14 +224,12 @@ function renderizarLista() {
   }).join('');
 }
 
-// REFORÇAR COBRANÇA INSTANTÂNEO (1 POR CONTA, SEM DELAY)
 window.reforcarCobranca = async function (id) {
   if (minhasCobrancasIds.has(id)) return;
 
   const oc = todasOcorrencias.find(item => item.id === id);
   if (!oc || oc.user_id === currentUser.id) return;
 
-  // Atualiza a tela imediatamente (0ms)
   minhasCobrancasIds.add(id);
   oc.cobrancas += 1;
 
@@ -242,12 +240,10 @@ window.reforcarCobranca = async function (id) {
     btn.textContent = `✓ Cobrado (${oc.cobrancas})`;
   }
 
-  // Salva no Supabase em segundo plano
   const { error } = await sb
     .from('ocorrencia_cobrancas')
     .insert({ ocorrencia_id: id, user_id: currentUser.id });
 
-  // Se falhar por erro de rede (exceto duplicidade), desfaz o visual
   if (error && error.code !== '23505') {
     minhasCobrancasIds.delete(id);
     oc.cobrancas -= 1;
@@ -278,9 +274,33 @@ document.getElementById('mob-minhas').addEventListener('click', () => {
 });
 
 const modalNova = document.getElementById('modal-nova');
-document.getElementById('btn-open-modal').addEventListener('click', () => modalNova.classList.remove('hidden'));
-document.getElementById('mob-nova').addEventListener('click', () => modalNova.classList.remove('hidden'));
+function abrirModalNova() {
+  if (currentPerfil && currentPerfil.bairro) {
+    document.getElementById('oc-bairro').value = currentPerfil.bairro;
+  }
+  modalNova.classList.remove('hidden');
+}
+
+document.getElementById('btn-open-modal').addEventListener('click', abrirModalNova);
+document.getElementById('mob-nova').addEventListener('click', abrirModalNova);
 document.getElementById('btn-close-modal').addEventListener('click', () => modalNova.classList.add('hidden'));
+
+// EXIBIR / OCULTAR CAMPO DE CATEGORIA PERSONALIZADA
+const selectCategoria = document.getElementById('oc-categoria');
+const campoCategoriaOutro = document.getElementById('campo-categoria-outro');
+const inputCategoriaOutro = document.getElementById('oc-categoria-outro');
+
+selectCategoria.addEventListener('change', () => {
+  if (selectCategoria.value === 'Outro') {
+    campoCategoriaOutro.classList.remove('hidden');
+    inputCategoriaOutro.required = true;
+    inputCategoriaOutro.focus();
+  } else {
+    campoCategoriaOutro.classList.add('hidden');
+    inputCategoriaOutro.required = false;
+    inputCategoriaOutro.value = '';
+  }
+});
 
 function processarImagem(file) {
   if (!file) return;
@@ -313,6 +333,18 @@ document.getElementById('btn-remove-photo').addEventListener('click', () => {
 
 document.getElementById('form-ocorrencia').addEventListener('submit', async (e) => {
   e.preventDefault();
+
+  let categoriaFinal = selectCategoria.value;
+  if (categoriaFinal === 'Outro') {
+    const textoOutro = inputCategoriaOutro.value.trim();
+    if (!textoOutro) {
+      alert('Por favor, escreva qual é o tipo de ocorrência.');
+      inputCategoriaOutro.focus();
+      return;
+    }
+    categoriaFinal = textoOutro.charAt(0).toUpperCase() + textoOutro.slice(1);
+  }
+
   const btn = document.getElementById('btn-submit-oc');
   btn.disabled = true;
   btn.textContent = 'Enviando...';
@@ -320,7 +352,7 @@ document.getElementById('form-ocorrencia').addEventListener('submit', async (e) 
   const nova = {
     user_id: currentUser.id,
     autor_nome: currentPerfil.nome_completo,
-    categoria: document.getElementById('oc-categoria').value,
+    categoria: categoriaFinal,
     bairro: document.getElementById('oc-bairro').value,
     endereco: document.getElementById('oc-endereco').value.trim(),
     descricao: document.getElementById('oc-descricao').value.trim(),
@@ -337,6 +369,8 @@ document.getElementById('form-ocorrencia').addEventListener('submit', async (e) 
     alert('Erro ao salvar ocorrência: ' + error.message);
   } else {
     document.getElementById('form-ocorrencia').reset();
+    campoCategoriaOutro.classList.add('hidden');
+    inputCategoriaOutro.required = false;
     fotoBase64Atual = null;
     document.getElementById('photo-preview-area').classList.add('hidden');
     modalNova.classList.add('hidden');
