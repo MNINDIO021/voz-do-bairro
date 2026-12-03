@@ -213,8 +213,20 @@ document.getElementById('form-forgot-step2').addEventListener('submit', async (e
     btn.textContent = 'Redefinir Senha';
 
     if (updateError) {
-      showAlert('Erro ao atualizar senha: ' + updateError.message);
+      const { error: updateError } = await sb.auth.updateUser({ password: novaSenha });
+
+    btn.disabled = false;
+    btn.textContent = 'Redefinir Senha';
+
+    if (updateError) {
+      const msgErro = updateError.message.includes('different from the old password')
+        ? 'A nova senha precisa ser diferente da senha atual.'
+        : updateError.message;
+      showAlert('Erro ao atualizar senha: ' + msgErro);
       return;
+    }
+
+    await sb.auth.signOut();
     }
   } else {
     const { error } = await sb.rpc('redefinir_senha_com_codigo', {
@@ -318,15 +330,24 @@ formLogin.addEventListener('submit', async (e) => {
 async function iniciarSessao(user) {
   currentUser = user;
   const { data: perfil } = await sb.from('perfis').select('*').eq('id', user.id).single();
-  currentPerfil = perfil || { nome_completo: user.email, bairro: 'Icaraí' };
+  currentPerfil = perfil || { nome_completo: user.email, bairro: 'Icaraí', cargo: 'cidadao' };
   document.getElementById('user-greeting').textContent =
     `Olá, ${currentPerfil.nome_completo.split(' ')[0]} • ${currentPerfil.bairro}`;
   document.getElementById('oc-bairro').value = currentPerfil.bairro;
+
+  const btnGabinete = document.getElementById('btn-painel-gabinete');
+  if (btnGabinete) {
+    if (['assessor', 'chefe_gabinete'].includes(currentPerfil.cargo)) {
+      btnGabinete.classList.remove('hidden');
+    } else {
+      btnGabinete.classList.add('hidden');
+    }
+  }
+
   authScreen.classList.add('hidden');
   appScreen.classList.remove('hidden');
   carregarOcorrencias();
 }
-
 document.getElementById('btn-logout').addEventListener('click', async () => {
   await sb.auth.signOut();
   currentUser = null;
