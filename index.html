@@ -47,43 +47,38 @@
           <button type="submit" class="btn-primary" id="btn-login">Entrar no Portal</button>
         </form>
 
-        <!-- FORMULÁRIO DE RECUPERAÇÃO DE SENHA (4 DÍGITOS) -->
+        <!-- FORMULÁRIO DE RECUPERAÇÃO DE SENHA -->
         <div id="forgot-box" class="form-stack hidden">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="font-size:15px; color:#0b2136;">Recuperar Senha</strong>
             <button type="button" id="btn-back-login" class="link-btn">← Voltar ao login</button>
           </div>
 
-          <p style="font-size:12px; color:#555;">Escolha onde deseja receber o código de 4 dígitos:</p>
+          <p style="font-size:12px; color:#555;">Escolha o canal cadastrado para receber o código de verificação:</p>
 
           <div class="channel-grid">
-            <button type="button" class="channel-btn active" data-canal="whatsapp">💬 WhatsApp</button>
+            <button type="button" class="channel-btn active" data-canal="email">✉️ E-mail</button>
+            <button type="button" class="channel-btn" data-canal="whatsapp">💬 WhatsApp</button>
             <button type="button" class="channel-btn" data-canal="sms">📱 SMS</button>
-            <button type="button" class="channel-btn" data-canal="email">✉️ E-mail</button>
           </div>
 
           <!-- ETAPA 1: INFORMAR DESTINO -->
           <form id="form-forgot-step1" class="form-stack">
             <label class="field">
-              <span id="forgot-destino-label">WhatsApp cadastrado</span>
-              <input type="tel" id="forgot-destino" placeholder="(21) 99999-9999" required />
+              <span id="forgot-destino-label">E-mail cadastrado</span>
+              <input type="email" id="forgot-destino" placeholder="seuemail@exemplo.com" required />
             </label>
-            <button type="submit" class="btn-primary" id="btn-send-code">Enviar código de 4 dígitos</button>
+            <button type="submit" class="btn-primary" id="btn-send-code">Enviar código de verificação</button>
           </form>
 
-          <!-- ETAPA 2: DIGITAR CÓDIGO DE 4 DÍGITOS E NOVA SENHA -->
+          <!-- ETAPA 2: DIGITAR CÓDIGO RECEBIDO E NOVA SENHA -->
           <form id="form-forgot-step2" class="form-stack hidden">
-            <div id="demo-code-banner" class="demo-code-box hidden"></div>
+            <p id="forgot-sent-info" style="font-size:12px; color:#166534; background:#dcfce7; padding:8px 10px; border-radius:6px;"></p>
 
-            <div class="field">
-              <span>Digite o código de 4 dígitos</span>
-              <div class="code-inputs">
-                <input type="text" inputmode="numeric" maxlength="1" class="code-digit" required />
-                <input type="text" inputmode="numeric" maxlength="1" class="code-digit" required />
-                <input type="text" inputmode="numeric" maxlength="1" class="code-digit" required />
-                <input type="text" inputmode="numeric" maxlength="1" class="code-digit" required />
-              </div>
-            </div>
+            <label class="field">
+              <span>Código recebido</span>
+              <input type="text" id="forgot-code" inputmode="numeric" maxlength="8" placeholder="000000" class="code-single-input" required />
+            </label>
 
             <label class="field">
               <span>Nova senha (mín. 6 dígitos)</span>
