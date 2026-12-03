@@ -303,3 +303,57 @@ document.getElementById('form-tramitar').addEventListener('submit', async (e) =>
 sb.auth.getSession().then(({ data }) => {
   if (data.session) verificarEAbrirPainel(data.session.user);
 });
+async function carregarEquipe() {
+  const box = document.getElementById('box-equipe');
+  const lista = document.getElementById('lista-equipe');
+  if (!box || !lista) return;
+
+  box.classList.remove('hidden');
+  const { data, error } = await sb.rpc('listar_equipe_gabinete');
+  if (error || !data) return;
+
+  lista.innerHTML = data.map(m => {
+    const cargoLabel = m.cargo === 'chefe_gabinete' ? 'Chefe de Gabinete' : 'Assessor';
+    const btnRemover = (m.cargo === 'assessor')
+      ? ` <button type="button" onclick="removerMembroEquipe('${m.email}')" style="color:#dc2626; background:none; border:none; cursor:pointer; text-decoration:underline; font-size:12px;">Remover</button>`
+      : '';
+    return `<span style="display:inline-block; background:#f1f5f9; padding:4px 8px; border-radius:6px; margin:4px 6px 0 0;"><strong>${m.nome_completo}</strong> (${m.email}) — ${cargoLabel}${btnRemover}</span>`;
+  }).join('');
+}
+
+window.removerMembroEquipe = async function (email) {
+  if (!confirm(`Remover acesso de ${email} ao painel do gabinete?`)) return;
+  const { error } = await sb.rpc('definir_cargo_por_email', { p_email: email, p_cargo: 'cidadao' });
+  if (error) {
+    alert(error.message);
+    return;
+  }
+  carregarEquipe();
+};
+
+const formEquipe = document.getElementById('form-liberar-equipe');
+if (formEquipe) {
+  formEquipe.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('equipe-email');
+    const btn = document.getElementById('btn-liberar-equipe');
+    const email = input.value.trim();
+
+    btn.disabled = true;
+    btn.textContent = 'Liberando...';
+
+    const { error } = await sb.rpc('definir_cargo_por_email', { p_email: email, p_cargo: 'assessor' });
+
+    btn.disabled = false;
+    btn.textContent = 'Liberar Acesso';
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    input.value = '';
+    alert('Acesso liberado! O botão Painel do Gabinete já aparece na conta desse integrante.');
+    carregarEquipe();
+  });
+}
