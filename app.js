@@ -1,5 +1,5 @@
-const SUPABASE_URL = 'COLE_SUA_PROJECT_URL_AQUI';
-const SUPABASE_ANON_KEY = 'COLE_SUA_CHAVE_ANON_PUBLIC_AQUI';
+const SUPABASE_URL = 'https://twusocutiijgmispynhu.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'sb_publishable_ENbKD5eFymyr_xc9Enuq1A_H8cOMJ5B';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
