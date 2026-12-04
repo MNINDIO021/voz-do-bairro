@@ -11,36 +11,63 @@ let equipePerfil = null;
 let ocorrencias = [];
 let perfisMap = {};
 let ocorrenciaSelecionada = null;
+let apoiosSelecionados = [];
 
 function showGabAlert(msg) {
   gabAlert.textContent = msg;
   gabAlert.classList.remove('hidden');
 }
 
-// MODELO PADRÃO DE ENCAMINHAMENTO
-function gerarFormatoPadrao(oc, perfil, destino, despacho) {
+// MODELO PADRÃO DE ENCAMINHAMENTO (AUTOR + TODOS OS APOIADORES)
+function gerarFormatoPadrao(oc, perfilAutor, apoios, destino, despacho) {
   const dataReg = new Date(oc.created_at).toLocaleDateString('pt-BR');
-  const nascFmt = perfil?.data_nascimento
-    ? new Date(perfil.data_nascimento + 'T00:00:00').toLocaleDateString('pt-BR')
-    : 'Não informado';
+
+  const formatarPessoa = (idx, rotulo, p, fallbackNome) => {
+    const nasc = p?.data_nascimento
+      ? new Date(p.data_nascimento + 'T00:00:00').toLocaleDateString('pt-BR')
+      : 'Não informado';
+    const wpp = p?.whatsapp || 'Não informado';
+    const bairro = p?.bairro || 'Não informado';
+
+    return [
+      `${idx}. *${rotulo}:* ${p?.nome_completo || fallbackNome || 'Não informado'}`,
+      `   • WhatsApp: ${wpp}`,
+      `   • Bairro de residência: ${bairro}`,
+      `   • Data de nascimento: ${nasc}`
+    ].join('\n');
+  };
+
+  const pessoas = [
+    formatarPessoa(1, 'Autor da ocorrência', perfilAutor, oc.autor_nome)
+  ];
+
+  const idsListados = new Set([oc.user_id]);
+  let numPessoa = 2;
+
+  for (const apoio of (apoios || [])) {
+    if (idsListados.has(apoio.user_id)) continue;
+    idsListados.add(apoio.user_id);
+
+    const perfilApoiador = perfisMap[apoio.user_id];
+    pessoas.push(
+      formatarPessoa(numPessoa++, 'Concordou / Apoiou', perfilApoiador, 'Morador')
+    );
+  }
 
   return [
     `*ENCAMINHAMENTO INTERNO — VOZ DO BAIRRO*`,
     `*Protocolo:* #${oc.id} (${dataReg})`,
     `*Destino:* ${destino}`,
     ``,
-    `*DADOS DO SOLICITANTE*`,
-    `• Nome: ${perfil?.nome_completo || oc.autor_nome}`,
-    `• WhatsApp: ${perfil?.whatsapp || 'Não informado'}`,
-    `• Bairro de residência: ${perfil?.bairro || 'Não informado'}`,
-    `• Data de nascimento: ${nascFmt}`,
+    `*PESSOAS VINCULADAS (${pessoas.length})*`,
+    ...pessoas,
     ``,
     `*DADOS DA OCORRÊNCIA*`,
     `• Categoria: ${oc.categoria}`,
     `• Bairro do problema: ${oc.bairro}`,
     `• Endereço/Referência: ${oc.endereco}`,
     `• Relato: ${oc.descricao}`,
-    `• Apoios de moradores: ${oc.cobrancas}`,
+    `• Total de apoios: ${oc.cobrancas}`,
     `• Foto anexada: ${oc.foto_base64 ? 'Sim (disponível no painel)' : 'Não'}`,
     ``,
     `*DESPACHO INTERNO:* ${despacho || 'Segue para providências.'}`
@@ -227,16 +254,17 @@ function atualizarPreviewPadrao() {
   const destino = document.getElementById('tr-destino').value;
   const despacho = document.getElementById('tr-despacho').value;
   document.getElementById('tr-texto-padrao').value =
-    gerarFormatoPadrao(ocorrenciaSelecionada, perfil, destino, despacho);
+    gerarFormatoPadrao(ocorrenciaSelecionada, perfil, apoiosSelecionados, destino, despacho);
 }
 
 document.getElementById('tr-destino').addEventListener('change', atualizarPreviewPadrao);
 document.getElementById('tr-despacho').addEventListener('input', atualizarPreviewPadrao);
 
-window.abrirModalTramitar = function (id) {
+window.abrirModalTramitar = async function (id) {
   const oc = ocorrencias.find(item => item.id === id);
   if (!oc) return;
   ocorrenciaSelecionada = oc;
+  apoiosSelecionados = [];
   const perfil = perfisMap[oc.user_id];
 
   document.getElementById('modal-tramitar-titulo').textContent = `Tramitar Ocorrência #${oc.id}`;
@@ -252,9 +280,32 @@ window.abrirModalTramitar = function (id) {
   document.getElementById('tr-status').value = oc.status;
   document.getElementById('tr-despacho').value = oc.despacho_interno || '';
   document.getElementById('tr-nota-publica').value = oc.nota_gabinete || '';
+  document.getElementById('tr-texto-padrao').value = 'Carregando dados de todos os envolvidos...';
 
-  atualizarPreviewPadrao();
   modalTramitar.classList.remove('hidden');
+
+  const { data: apoios } = await sb
+    .from('ocorrencia_cobrancas')
+    .select('user_id, created_at')
+    .eq('ocorrencia_id', oc.id)
+    .order('created_at', { ascending: true });
+
+  const idsFaltantes = (apoios || [])
+    .map(a => a.user_id)
+    .filter(uid => uid && !perfisMap[uid]);
+
+  if (idsFaltantes.length > 0) {
+    const { data: novosPerfis } = await sb
+      .from('perfis')
+      .select('*')
+      .in('id', idsFaltantes);
+
+    (novosPerfis || []).forEach(p => { perfisMap[p.id] = p; });
+  }
+
+  if (!ocorrenciaSelecionada || ocorrenciaSelecionada.id !== oc.id) return;
+  apoiosSelecionados = apoios || [];
+  atualizarPreviewPadrao();
 };
 
 // COPIAR TEXTO PADRÃO

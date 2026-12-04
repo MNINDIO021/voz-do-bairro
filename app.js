@@ -207,13 +207,6 @@ document.getElementById('form-forgot-step2').addEventListener('submit', async (e
     }
 
     const { error: updateError } = await sb.auth.updateUser({ password: novaSenha });
-    await sb.auth.signOut();
-
-    btn.disabled = false;
-    btn.textContent = 'Redefinir Senha';
-
-    if (updateError) {
-      const { error: updateError } = await sb.auth.updateUser({ password: novaSenha });
 
     btn.disabled = false;
     btn.textContent = 'Redefinir Senha';
@@ -227,7 +220,6 @@ document.getElementById('form-forgot-step2').addEventListener('submit', async (e
     }
 
     await sb.auth.signOut();
-    }
   } else {
     const { error } = await sb.rpc('redefinir_senha_com_codigo', {
       p_canal: canalRecuperacao,
@@ -348,6 +340,7 @@ async function iniciarSessao(user) {
   appScreen.classList.remove('hidden');
   carregarOcorrencias();
 }
+
 document.getElementById('btn-logout').addEventListener('click', async () => {
   await sb.auth.signOut();
   currentUser = null;
