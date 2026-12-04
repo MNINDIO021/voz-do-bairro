@@ -17,7 +17,7 @@ function showGabAlert(msg) {
   gabAlert.classList.remove('hidden');
 }
 
-// MODELO PADRÃO DE ENCAMINHAMENTO (ajustaremos o layout exato na próxima etapa)
+// MODELO PADRÃO DE ENCAMINHAMENTO
 function gerarFormatoPadrao(oc, perfil, destino, despacho) {
   const dataReg = new Date(oc.created_at).toLocaleDateString('pt-BR');
   const nascFmt = perfil?.data_nascimento
@@ -87,6 +87,12 @@ async function verificarEAbrirPainel(user) {
   equipePerfil = perfil;
   const cargoLabel = perfil.cargo === 'chefe_gabinete' ? 'Chefe de Gabinete' : 'Assessoria';
   document.getElementById('gab-user-info').textContent = `${perfil.nome_completo} • ${cargoLabel}`;
+
+  const boxEquipe = document.getElementById('box-equipe');
+  if (boxEquipe && perfil.cargo === 'chefe_gabinete') {
+    boxEquipe.classList.remove('hidden');
+    carregarEquipe();
+  }
 
   authScreen.classList.add('hidden');
   appScreen.classList.remove('hidden');
@@ -240,7 +246,6 @@ window.abrirModalTramitar = function (id) {
     <strong>Bairro:</strong> ${perfil?.bairro || 'N/D'}
   `;
 
-  // Sugere o próximo destino automaticamente (Assessoria <-> Chefe de Gabinete)
   const filaAtual = oc.encaminhado_para || 'Assessoria';
   document.getElementById('tr-destino').value =
     filaAtual === 'Assessoria' ? 'Chefe de Gabinete' : 'Assessoria';
@@ -299,16 +304,11 @@ document.getElementById('form-tramitar').addEventListener('submit', async (e) =>
   btn.textContent = 'Salvar Tramitação e Encaminhar';
 });
 
-// VERIFICA SESSÃO ATIVA
-sb.auth.getSession().then(({ data }) => {
-  if (data.session) verificarEAbrirPainel(data.session.user);
-});
+// GESTÃO DA EQUIPE DO GABINETE
 async function carregarEquipe() {
-  const box = document.getElementById('box-equipe');
   const lista = document.getElementById('lista-equipe');
-  if (!box || !lista) return;
+  if (!lista) return;
 
-  box.classList.remove('hidden');
   const { data, error } = await sb.rpc('listar_equipe_gabinete');
   if (error || !data) return;
 
@@ -357,3 +357,8 @@ if (formEquipe) {
     carregarEquipe();
   });
 }
+
+// VERIFICA SESSÃO ATIVA
+sb.auth.getSession().then(({ data }) => {
+  if (data.session) verificarEAbrirPainel(data.session.user);
+});

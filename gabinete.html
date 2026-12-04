@@ -77,6 +77,16 @@
     </header>
 
     <main class="container">
+      <div id="box-equipe" class="hidden" style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:16px;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+          <form id="form-liberar-equipe" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1;">
+            <strong>Liberar acesso da equipe:</strong>
+            <input type="email" id="equipe-email" placeholder="E-mail cadastrado pelo integrante" required style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; min-width:250px;" />
+            <button type="submit" class="btn-green" id="btn-liberar-equipe">Liberar Acesso</button>
+          </form>
+        </div>
+        <div id="lista-equipe" style="margin-top:10px; font-size:13px; color:#334155;"></div>
+      </div>
       <!-- KPIs INTERNOS -->
        <div id="box-equipe" class="hidden" style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:16px;">
         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
