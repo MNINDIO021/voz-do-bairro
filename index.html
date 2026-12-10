@@ -6,7 +6,7 @@
   <title>Voz do Bairro — Fiscalização e Cobrança Cidadã</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -50,7 +50,7 @@
         <!-- FORMULÁRIO DE RECUPERAÇÃO DE SENHA -->
         <div id="forgot-box" class="form-stack hidden">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:15px; color:#0b2136;">Recuperar Senha</strong>
+            <strong style="font-size:15px; color:#0a1f44;">Recuperar Senha</strong>
             <button type="button" id="btn-back-login" class="link-btn">← Voltar ao login</button>
           </div>
 
@@ -65,7 +65,7 @@
 
           <!-- ETAPA 2: DIGITAR CÓDIGO RECEBIDO E NOVA SENHA -->
           <form id="form-forgot-step2" class="form-stack hidden">
-            <p id="forgot-sent-info" style="font-size:12px; color:#166534; background:#dcfce7; padding:8px 10px; border-radius:6px;"></p>
+            <p id="forgot-sent-info" class="demo-code-box"></p>
 
             <label class="field">
               <span>Código recebido</span>
@@ -154,6 +154,18 @@
   <!-- PAINEL PRINCIPAL LOGADO -->
   <section id="app-screen" class="app-layout hidden">
     <header class="topbar">
+      <!-- Faixa 1: Barra Institucional -->
+      <div class="topbar-strip">
+        <div class="topbar-strip-inner">
+          <span class="strip-label">PORTAL PÚBLICO • FISCALIZAÇÃO E COBRANÇA CIDADÃ</span>
+          <div class="strip-actions">
+            <a href="gabinete.html" id="btn-painel-gabinete" class="btn-strip hidden">Painel do Gabinete</a>
+            <button type="button" class="btn-strip" id="btn-logout">Sair</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Faixa 2: Cabeçalho Principal -->
       <div class="topbar-inner">
         <div class="brand-logo small">
           <span class="logo-badge">VB</span>
@@ -163,10 +175,9 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <a href="gabinete.html" id="btn-painel-gabinete" class="btn-outline hidden" style="text-decoration:none;">Painel do Gabinete</a>
           <button type="button" class="btn-green" id="btn-open-modal">+ Nova Ocorrência</button>
-          <button type="button" class="btn-outline" id="btn-logout">Sair</button>
         </div>
+      </div>
     </header>
 
     <main class="container">
@@ -215,7 +226,7 @@
 
     <nav class="mobile-nav">
       <button type="button" id="mob-todas" class="active">Início</button>
-      <button type="button" id="mob-nova" class="mob-plus">+ Registrar</button>
+      <button type="button" id="mob-nova" class="mob-plus">+ Nova Ocorrência</button>
       <button type="button" id="mob-minhas">Minhas</button>
     </nav>
   </section>

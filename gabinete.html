@@ -6,7 +6,7 @@
   <title>Painel Interno do Gabinete — Voz do Bairro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -17,7 +17,7 @@
     <div class="auth-left">
       <div class="auth-box">
         <div class="brand-logo">
-          <span class="logo-badge" style="background:#0b2136;">GB</span>
+          <span class="logo-badge" style="background:var(--azul-escuro);">GB</span>
           <div>
             <strong>GABINETE • VOZ DO BAIRRO</strong>
             <small>Acesso Restrito à Equipe</small>
@@ -39,7 +39,7 @@
         </form>
 
         <p class="footer-note">
-          <a href="index.html" style="color:#0099ff; text-decoration:none; font-weight:600;">← Voltar para o Portal Público</a>
+          <a href="index.html" class="link-btn" style="text-decoration:none;">← Voltar para o Portal Público</a>
         </p>
       </div>
     </div>
@@ -61,88 +61,114 @@
   <!-- PAINEL INTERNO LOGADO -->
   <section id="gab-app-screen" class="app-layout hidden">
     <header class="topbar">
+      <!-- Faixa 1: Barra Institucional -->
+      <div class="topbar-strip">
+        <div class="topbar-strip-inner">
+          <span class="strip-label">CENTRAL OPERACIONAL • GESTÃO DE DEMANDAS DO MANDATO</span>
+          <div class="strip-actions">
+            <a href="index.html" target="_blank" class="btn-strip">Ver Portal Público</a>
+            <button type="button" class="btn-strip" id="btn-gab-logout">Sair</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Faixa 2: Cabeçalho Principal -->
       <div class="topbar-inner">
         <div class="brand-logo small">
-          <span class="logo-badge" style="background:#0b2136;">GB</span>
+          <span class="logo-badge" style="background:var(--azul-escuro); border:1px solid var(--azul-claro);">GB</span>
           <div>
             <strong>PAINEL DO GABINETE</strong>
             <small id="gab-user-info">Carregando equipe...</small>
           </div>
         </div>
-        <div class="topbar-actions">
-          <a href="index.html" target="_blank" class="btn-outline" style="text-decoration:none; color:#333;">Ver Portal Público</a>
-          <button type="button" class="btn-outline" id="btn-gab-logout">Sair</button>
-        </div>
       </div>
     </header>
 
-    <main class="container">
-      <div id="box-equipe" class="hidden" style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:16px;">
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
-          <form id="form-liberar-equipe" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1;">
-            <strong>Liberar acesso da equipe:</strong>
-            <input type="email" id="equipe-email" placeholder="E-mail cadastrado pelo integrante" required style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; min-width:250px;" />
-            <button type="submit" class="btn-green" id="btn-liberar-equipe">Liberar Acesso</button>
-          </form>
-        </div>
-        <div id="lista-equipe" style="margin-top:10px; font-size:13px; color:#334155;"></div>
-      </div>
-      <!-- KPIs INTERNOS -->
-       <div id="box-equipe" class="hidden" style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:16px;">
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
-          <form id="form-liberar-equipe" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1;">
-            <strong>Liberar acesso da equipe:</strong>
-            <input type="email" id="equipe-email" placeholder="E-mail cadastrado pelo integrante" required style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; min-width:250px;" />
-            <button type="submit" class="btn-green" id="btn-liberar-equipe">Liberar Acesso</button>
-          </form>
-        </div>
-        <div id="lista-equipe" style="margin-top:10px; font-size:13px; color:#334155;"></div>
-      </div>
+    <main class="container gab-container">
+      <!-- KPIs INTERNOS FLUTUANTES -->
       <div class="kpi-grid">
         <div class="kpi-card"><span>Total de Demandas</span><strong id="gkpi-total">0</strong></div>
-        <div class="kpi-card"><span>Fila Chefe de Gabinete</span><strong id="gkpi-chefe" style="color:#0099ff;">0</strong></div>
-        <div class="kpi-card"><span>Fila Assessoria</span><strong id="gkpi-assessoria" style="color:#d97706;">0</strong></div>
+        <div class="kpi-card"><span>Fila Chefe de Gabinete</span><strong id="gkpi-chefe">0</strong></div>
+        <div class="kpi-card"><span>Fila Assessoria</span><strong id="gkpi-assessoria">0</strong></div>
         <div class="kpi-card highlight"><span>Realizadas</span><strong id="gkpi-realizado">0</strong></div>
       </div>
 
-      <!-- FILTROS DA EQUIPE -->
-      <div class="filters-bar">
-        <select id="gfilter-fila">
-          <option value="">Todas as filas internas</option>
-          <option value="Chefe de Gabinete">📌 Com Chefe de Gabinete</option>
-          <option value="Assessoria">📋 Com Assessoria</option>
-        </select>
+      <!-- CENTRAL OPERACIONAL: SIDEBAR FIXA + LISTA DE DEMANDAS -->
+      <div class="gab-workspace">
+        <!-- BARRA LATERAL ESQUERDA -->
+        <aside class="gab-sidebar">
+          <!-- FILTROS RÁPIDOS -->
+          <div class="sidebar-panel">
+            <div class="sidebar-panel-header">Filtros Rápidos</div>
+            <div class="sidebar-panel-body form-stack">
+              <label class="field">
+                <span>Buscar demanda</span>
+                <input type="text" id="gfilter-busca" placeholder="Nome, rua ou #protocolo..." />
+              </label>
 
-        <select id="gfilter-status">
-          <option value="">Todos os status públicos</option>
-          <option value="Analisado">Analisado</option>
-          <option value="Protocolado">Protocolado</option>
-          <option value="Realizado">Realizado</option>
-          <option value="Vetado">Vetado</option>
-        </select>
+              <label class="field">
+                <span>Fila interna</span>
+                <select id="gfilter-fila">
+                  <option value="">Todas as filas internas</option>
+                  <option value="Chefe de Gabinete">Com Chefe de Gabinete</option>
+                  <option value="Assessoria">Com Assessoria</option>
+                </select>
+              </label>
 
-        <select id="gfilter-bairro">
-          <option value="">Todos os bairros</option>
-          <option>Icaraí</option>
-          <option>Centro</option>
-          <option>Santa Rosa</option>
-          <option>Fonseca</option>
-          <option>Ingá</option>
-          <option>São Francisco</option>
-          <option>Charitas</option>
-          <option>Barreto</option>
-          <option>Itaipu</option>
-          <option>Piratininga</option>
-          <option>Camboinhas</option>
-          <option>Pendotiba</option>
-        </select>
+              <label class="field">
+                <span>Status público</span>
+                <select id="gfilter-status">
+                  <option value="">Todos os status públicos</option>
+                  <option value="Analisado">Analisado</option>
+                  <option value="Protocolado">Protocolado</option>
+                  <option value="Realizado">Realizado</option>
+                  <option value="Vetado">Vetado</option>
+                </select>
+              </label>
 
-        <input type="text" id="gfilter-busca" placeholder="Buscar por nome, rua ou #protocolo..." style="padding:9px 12px; border-radius:6px; border:1px solid #ccc; min-width:220px;" />
-      </div>
+              <label class="field">
+                <span>Bairro</span>
+                <select id="gfilter-bairro">
+                  <option value="">Todos os bairros</option>
+                  <option>Icaraí</option>
+                  <option>Centro</option>
+                  <option>Santa Rosa</option>
+                  <option>Fonseca</option>
+                  <option>Ingá</option>
+                  <option>São Francisco</option>
+                  <option>Charitas</option>
+                  <option>Barreto</option>
+                  <option>Itaipu</option>
+                  <option>Piratininga</option>
+                  <option>Camboinhas</option>
+                  <option>Pendotiba</option>
+                </select>
+              </label>
+            </div>
+          </div>
 
-      <!-- LISTA COMPLETA DE OCORRÊNCIAS -->
-      <div id="gab-list" class="cards-grid">
-        <p class="empty-msg">Carregando demandas do gabinete...</p>
+          <!-- GESTÃO DE EQUIPE & ACESSOS -->
+          <div id="box-equipe" class="sidebar-panel hidden">
+            <div class="sidebar-panel-header">Gestão de Equipe & Acessos</div>
+            <div class="sidebar-panel-body">
+              <form id="form-liberar-equipe" class="form-stack">
+                <label class="field">
+                  <span>Liberar acesso da equipe</span>
+                  <input type="email" id="equipe-email" placeholder="E-mail cadastrado pelo integrante" required />
+                </label>
+                <button type="submit" class="btn-primary" id="btn-liberar-equipe">+ Liberar Acesso</button>
+              </form>
+              <div id="lista-equipe" class="lista-equipe-box"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- COLUNA PRINCIPAL: CARDS DE OCORRÊNCIAS -->
+        <section class="gab-main">
+          <div id="gab-list" class="cards-grid gab-cards-grid">
+            <p class="empty-msg">Carregando demandas do gabinete...</p>
+          </div>
+        </section>
       </div>
     </main>
   </section>
@@ -156,7 +182,7 @@
       </div>
 
       <!-- RESUMO DOS DADOS DO CIDADÃO -->
-      <div id="modal-cidadao-box" class="gabinete-note" style="margin-bottom:14px; background:#eff6ff;"></div>
+      <div id="modal-cidadao-box" class="gabinete-note" style="margin-bottom:14px;"></div>
 
       <form id="form-tramitar" class="form-stack">
         <div class="field-row">
@@ -191,14 +217,14 @@
 
         <!-- PRÉVIA DO FORMATO PADRÃO -->
         <div class="field">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <span>Ficha em Formato Padrão (para envio direto)</span>
             <div style="display:flex; gap:6px;">
-              <button type="button" class="btn-outline" id="btn-copiar-padrao" style="padding:4px 10px; font-size:12px;">📋 Copiar Texto</button>
-              <button type="button" class="btn-green" id="btn-wpp-padrao" style="padding:4px 12px; font-size:12px;">📲 Enviar WhatsApp</button>
+              <button type="button" class="btn-outline" id="btn-copiar-padrao" style="padding:5px 10px; font-size:12px;">📋 Copiar Texto</button>
+              <button type="button" class="btn-green" id="btn-wpp-padrao" style="padding:5px 12px; font-size:12px;">📲 Enviar WhatsApp</button>
             </div>
           </div>
-          <textarea id="tr-texto-padrao" rows="10" readonly style="background:#f8fafc; font-size:12px; line-height:18px; margin-top:4px;"></textarea>
+          <textarea id="tr-texto-padrao" rows="10" readonly style="background:var(--azul-fundo); font-size:12px; line-height:18px; margin-top:4px;"></textarea>
         </div>
 
         <button type="submit" class="btn-primary" id="btn-salvar-tramitacao">Salvar Tramitação e Encaminhar</button>
