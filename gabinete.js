@@ -1,5 +1,6 @@
 const SUPABASE_URL = 'https://twusocutiijgmispynhu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_ENbKD5eFymyr_xc9Enuq1A_H8cOMJ5B';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxP3hH8JE_xbmiYjR0rBHISMFeUegcu2qmAtn_-jMk8K7XuaOP2HaUgCodMUiFNPCv2RQ/exec';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -55,7 +56,7 @@ function gerarFormatoPadrao(oc, perfilAutor, apoios, destino, despacho) {
   }
 
   return [
-    `*ENCAMINHAMENTO INTERNO — VOZ DO BAIRRO*`,
+    `*ENCAMINHAMENTO INTERNO - VOZ DO BAIRRO*`,
     `*Protocolo:* #${oc.id} (${dataReg})`,
     `*Destino:* ${destino}`,
     ``,
@@ -203,22 +204,22 @@ function renderizarGabinete() {
           <span class="badge-status status-${oc.status}">${oc.status}</span>
         </div>
 
-        <div style="font-size:12px; font-weight:600; color:${filaAtual === 'Chefe de Gabinete' ? '#0099ff' : '#d97706'};">
-          ${filaAtual === 'Chefe de Gabinete' ? '📌 Fila: Chefe de Gabinete' : '📋 Fila: Assessoria'} • ${oc.cobrancas} apoio(s)
+        <div style="font-size:12px; font-weight:700; color:${filaAtual === 'Chefe de Gabinete' ? '#1579e6' : '#0d3e7c'};">
+          ${filaAtual === 'Chefe de Gabinete' ? 'Fila: Chefe de Gabinete' : 'Fila: Assessoria'} • ${oc.cobrancas} apoio(s)
         </div>
 
         <!-- DADOS COMPLETOS DO SOLICITANTE -->
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px; font-size:12px;">
+        <div style="background:#eaf6ff; border:1px solid #b9deff; border-radius:4px; padding:10px; font-size:12px;">
           <strong>Solicitante:</strong> ${perfil?.nome_completo || oc.autor_nome}<br/>
           <strong>WhatsApp:</strong> ${perfil?.whatsapp || 'Não informado'}
-          ${wppLimpo ? `<a href="https://wa.me/55${wppLimpo}" target="_blank" style="color:#16a34a; font-weight:600; margin-left:6px;">[Chamar]</a>` : ''}<br/>
+          ${wppLimpo ? `<a href="https://wa.me/55${wppLimpo}" target="_blank" style="color:#1579e6; font-weight:700; margin-left:6px;">[Chamar]</a>` : ''}<br/>
           <strong>Reside em:</strong> ${perfil?.bairro || 'N/D'} • <strong>Nasc.:</strong> ${nascFmt}
         </div>
 
         ${oc.foto_base64 ? `<img src="${oc.foto_base64}" class="oc-img" alt="Foto da ocorrência" />` : ''}
 
         <div>
-          <strong>${oc.bairro} — ${oc.endereco}</strong>
+          <strong>${oc.bairro} - ${oc.endereco}</strong>
           <p style="margin-top:4px;">${oc.descricao}</p>
         </div>
 
@@ -266,6 +267,12 @@ window.abrirModalTramitar = async function (id) {
   ocorrenciaSelecionada = oc;
   apoiosSelecionados = [];
   const perfil = perfisMap[oc.user_id];
+
+  const statusDrive = document.getElementById('tr-drive-status');
+  if (statusDrive) {
+    statusDrive.classList.add('hidden');
+    statusDrive.innerHTML = '';
+  }
 
   document.getElementById('modal-tramitar-titulo').textContent = `Tramitar Ocorrência #${oc.id}`;
   document.getElementById('modal-cidadao-box').innerHTML = `
@@ -323,6 +330,69 @@ document.getElementById('btn-wpp-padrao').addEventListener('click', () => {
   window.open(`https://wa.me/?text=${texto}`, '_blank');
 });
 
+// GERAR PDFS NO DRIVE + INSERIR LINHA NA PLANILHA
+const btnEnviarPlanilha = document.getElementById('btn-enviar-planilha');
+if (btnEnviarPlanilha) {
+  btnEnviarPlanilha.addEventListener('click', async () => {
+    if (!ocorrenciaSelecionada) return;
+
+    const oc = ocorrenciaSelecionada;
+    const perfil = perfisMap[oc.user_id];
+    const statusDrive = document.getElementById('tr-drive-status');
+
+    const dt = new Date(oc.created_at);
+    const dataRegFormatada = `${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR')}`;
+    const nascFormatada = perfil?.data_nascimento
+      ? new Date(perfil.data_nascimento + 'T00:00:00').toLocaleDateString('pt-BR')
+      : '';
+
+    const payload = {
+      protocolo: oc.id,
+      data_registro: dataRegFormatada,
+      solicitante: perfil?.nome_completo || oc.autor_nome || '',
+      whatsapp: perfil?.whatsapp || '',
+      nascimento: nascFormatada,
+      bairro_residencia: perfil?.bairro || '',
+      bairro_ocorrencia: oc.bairro || '',
+      categoria: oc.categoria || '',
+      endereco: oc.endereco || '',
+      descricao: oc.descricao || '',
+      status: document.getElementById('tr-status').value,
+      foto_base64: oc.foto_base64 || ''
+    };
+
+    btnEnviarPlanilha.disabled = true;
+    btnEnviarPlanilha.textContent = 'Gerando PDFs...';
+    statusDrive.classList.remove('hidden');
+    statusDrive.innerHTML = 'Enviando dados e gerando PDFs no Google Drive...';
+
+    try {
+      const resp = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+
+      const res = await resp.json();
+
+      if (res.ok) {
+        statusDrive.innerHTML = `
+          <strong>✓ Registrado na Planilha e no Drive!</strong><br/>
+          <a href="${res.urlIndicacao}" target="_blank" style="color:#1579e6; font-weight:700;">Abrir PDF da Indicação</a>
+          ${res.urlFoto ? ` • <a href="${res.urlFoto}" target="_blank" style="color:#1579e6; font-weight:700;">Abrir PDF da Foto</a>` : ''}
+        `;
+      } else {
+        statusDrive.innerHTML = `<strong>Erro no Apps Script:</strong> ${res.erro || 'Falha desconhecida.'}`;
+      }
+    } catch (err) {
+      statusDrive.innerHTML = `<strong>Erro de conexão:</strong> ${err.message}`;
+    } finally {
+      btnEnviarPlanilha.disabled = false;
+      btnEnviarPlanilha.textContent = '📄 Gerar PDFs + Planilha';
+    }
+  });
+}
+
 // SALVAR TRAMITAÇÃO NO SUPABASE
 document.getElementById('form-tramitar').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -352,7 +422,7 @@ document.getElementById('form-tramitar').addEventListener('submit', async (e) =>
   }
 
   btn.disabled = false;
-  btn.textContent = 'Salvar Tramitação e Encaminhar';
+  btn.textContent = 'Salvar Tramitação';
 });
 
 // GESTÃO DA EQUIPE DO GABINETE
@@ -366,9 +436,9 @@ async function carregarEquipe() {
   lista.innerHTML = data.map(m => {
     const cargoLabel = m.cargo === 'chefe_gabinete' ? 'Chefe de Gabinete' : 'Assessor';
     const btnRemover = (m.cargo === 'assessor')
-      ? ` <button type="button" onclick="removerMembroEquipe('${m.email}')" style="color:#dc2626; background:none; border:none; cursor:pointer; text-decoration:underline; font-size:12px;">Remover</button>`
+      ? ` <button type="button" onclick="removerMembroEquipe('${m.email}')" style="color:#0d3e7c; background:none; border:none; cursor:pointer; text-decoration:underline; font-size:12px;">Remover</button>`
       : '';
-    return `<span style="display:inline-block; background:#f1f5f9; padding:4px 8px; border-radius:6px; margin:4px 6px 0 0;"><strong>${m.nome_completo}</strong> (${m.email}) — ${cargoLabel}${btnRemover}</span>`;
+    return `<span style="display:inline-block; background:#eaf6ff; border:1px solid #b9deff; padding:4px 8px; border-radius:4px; margin:4px 6px 0 0;"><strong>${m.nome_completo}</strong> (${m.email}) - ${cargoLabel}${btnRemover}</span>`;
   }).join('');
 }
 
@@ -396,7 +466,7 @@ if (formEquipe) {
     const { error } = await sb.rpc('definir_cargo_por_email', { p_email: email, p_cargo: 'assessor' });
 
     btn.disabled = false;
-    btn.textContent = 'Liberar Acesso';
+    btn.textContent = '+ Liberar Acesso';
 
     if (error) {
       alert(error.message);
