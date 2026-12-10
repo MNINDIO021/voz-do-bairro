@@ -227,7 +227,16 @@
           <textarea id="tr-texto-padrao" rows="10" readonly style="background:var(--azul-fundo); font-size:12px; line-height:18px; margin-top:4px;"></textarea>
         </div>
 
-        <button type="submit" class="btn-primary" id="btn-salvar-tramitacao">Salvar Tramitação e Encaminhar</button>
+        <div id="tr-drive-status" class="gabinete-note hidden"></div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:4px;">
+          <button type="button" class="btn-outline" id="btn-enviar-planilha" style="padding:12px; font-weight:700;">
+            📄 Gerar PDFs + Planilha
+          </button>
+          <button type="submit" class="btn-primary" id="btn-salvar-tramitacao" style="margin-top:0;">
+            Salvar Tramitação
+          </button>
+        </div>
       </form>
     </div>
   </div>
